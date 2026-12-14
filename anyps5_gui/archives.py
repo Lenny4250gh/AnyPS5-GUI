@@ -18,6 +18,19 @@ from .process import stream_process
 
 
 EXTRACT_DIR_NAME = "extracted"
+MEDIA_CACHE_DIR_NAME = "media_cache"
+
+# Small assets we may pull out of a dump archive for the Library (icon / artwork / optional audio).
+# Paths are relative to the game root inside the archive (after the eboot prefix).
+MEDIA_ASSET_NAMES = (
+  "sce_sys/icon0.png",
+  "sce_sys/pic0.png",
+  "sce_sys/pic0.jpg",
+  "sce_sys/pic0.jpeg",
+  "sce_sys/pic1.png",
+  "sce_sys/pic1.jpg",
+  "sce_sys/snd0.at9",
+)
 
 ARCHIVE_TAR_EXTS = (".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tbz2", ".tbz", ".txz", ".tar")
 ARCHIVE_7Z_EXTS = (".rar", ".7z", ".iso", ".cab", ".wim", ".arj", ".lzh", ".001")  # handled by 7-Zip
@@ -557,3 +570,160 @@ def cleanup_extracted(folder, log):
       log("info", "Temporary extracted copy removed.")
   except Exception as e:
     log("warn", f"Could not remove the temporary folder {folder}: {e}")
+
+
+def media_cache_dir():
+  return os.path.join(DATA_DIR, MEDIA_CACHE_DIR_NAME)
+
+
+def _media_key(path):
+  """Stable short id for a dump archive (path + mtime + size)."""
+  import hashlib
+  try:
+    st = os.stat(path)
+    raw = "%s|%s|%s" % (os.path.normcase(os.path.abspath(path)), st.st_mtime_ns, st.st_size)
+  except OSError:
+    raw = os.path.normcase(os.path.abspath(path or ""))
+  return hashlib.sha1(raw.encode("utf-8", "replace")).hexdigest()[:16]
+
+
+def media_cache_path(path):
+  return os.path.join(media_cache_dir(), _media_key(path))
+
+
+def cleanup_media_cache():
+  """Removes the whole session media cache (icons/artwork extracted from archives). Safe to call on
+  startup and on exit: the folder is only for temporary Library previews."""
+  base = media_cache_dir()
+  try:
+    if os.path.isdir(base):
+      _rmtree_force(base)
+  except Exception:
+    pass
+
+
+def is_game_archive_dump(path):
+  """True if `path` is a .zip/.rar that looks like a PS5 game dump (has eboot.bin or sce_sys)."""
+  if not is_archive_source(path):
+    return False
+  try:
+    z = scan_archive(path)
+  except Exception:
+    return False
+  if z.get("error"):
+    return False
+  return bool(z.get("eboot") or z.get("dirs"))
+
+
+def extract_archive_media(path, names=None):
+  """Extract only the small media assets (icon0, pic0, …) from a game archive into the media cache.
+  Returns a dict: {"icon": abs_path or "", "pic0": abs_path or "", "snd0": abs_path or "",
+  "dir": cache_dir, "error": ""}. Never extracts the whole archive."""
+  out = {"icon": "", "pic0": "", "snd0": "", "dir": "", "error": ""}
+  if not is_archive_source(path):
+    out["error"] = "not an archive"
+    return out
+  want = list(names) if names else list(MEDIA_ASSET_NAMES)
+  dest = media_cache_path(path)
+  out["dir"] = dest
+  # Already extracted for this archive version?
+  if os.path.isdir(dest):
+    icon = os.path.join(dest, "icon0.png")
+    if os.path.isfile(icon):
+      out["icon"] = icon
+    for n in ("pic0.png", "pic0.jpg", "pic0.jpeg"):
+      p = os.path.join(dest, n)
+      if os.path.isfile(p):
+        out["pic0"] = p
+        break
+    snd = os.path.join(dest, "snd0.at9")
+    if os.path.isfile(snd):
+      out["snd0"] = snd
+    if out["icon"] or out["pic0"] or out["snd0"]:
+      return out
+  try:
+    listing = archive_listing(path)
+  except ArchiveError as e:
+    out["error"] = str(e)
+    return out
+  names_norm = []
+  entry_by_rel = {}
+  for n, s, m in listing:
+    parts = [x for x in n.replace("\\", "/").split("/") if x and x != "."]
+    if not parts or "__MACOSX" in parts:
+      continue
+    names_norm.append("/".join(parts))
+  prefix = zip_game_prefix(names_norm)
+  if prefix is None:
+    # still try root-level sce_sys
+    prefix = ""
+  # Map relative media path -> archive entry name
+  for n, s, m in listing:
+    parts = [x for x in n.replace("\\", "/").split("/") if x and x != "."]
+    if not parts or "__MACOSX" in parts:
+      continue
+    full = "/".join(parts)
+    if prefix and not full.startswith(prefix):
+      continue
+    rel = full[len(prefix):] if prefix else full
+    rel_l = rel.lower()
+    for w in want:
+      if rel_l == w.lower() or rel_l.endswith("/" + w.lower()):
+        entry_by_rel[w.lower()] = (n, s, m)
+  if not entry_by_rel:
+    out["error"] = "no media assets in archive"
+    return out
+  try:
+    os.makedirs(dest, exist_ok=True)
+  except OSError as e:
+    out["error"] = str(e)
+    return out
+  # Prefer streaming backends that can open single files
+  try:
+    with open_archive(path) as arc:
+      by_name = {e.name: e for e in arc.files}
+      for rel_l, (arc_name, size, mode) in entry_by_rel.items():
+        e = by_name.get(arc_name)
+        if e is None:
+          # fuzzy match
+          for fe in arc.files:
+            if fe.name.replace("\\", "/") == arc_name.replace("\\", "/"):
+              e = fe
+              break
+        if e is None:
+          continue
+        base = os.path.basename(rel_l)
+        out_path = os.path.join(dest, base)
+        try:
+          if getattr(arc, "streams", True) and hasattr(arc, "open"):
+            with arc.open(e) as src, open(out_path, "wb") as dst:
+              while True:
+                chunk = src.read(1024 * 1024)
+                if not chunk:
+                  break
+                dst.write(chunk)
+          else:
+            # backend without per-file open: extract only this entry into dest
+            arc.extract_to(dest, [e], lambda _d: None, lambda: None, lambda _m: None)
+            # move into flat name if nested
+            nested = os.path.join(dest, *e.name.replace("\\", "/").split("/"))
+            if os.path.isfile(nested) and nested != out_path:
+              try:
+                os.replace(nested, out_path)
+              except OSError:
+                pass
+        except Exception:
+          continue
+        if not os.path.isfile(out_path):
+          continue
+        if base.lower() == "icon0.png":
+          out["icon"] = out_path
+        elif base.lower().startswith("pic0"):
+          out["pic0"] = out_path
+        elif base.lower() == "snd0.at9":
+          out["snd0"] = out_path
+  except ArchiveError as e:
+    out["error"] = str(e)
+  except Exception as e:
+    out["error"] = "%s: %s" % (type(e).__name__, e)
+  return out

@@ -211,8 +211,8 @@ Everything the app can do, organized by page.
 | **Unwrap** | Already-decrypted SELF/fSELF → ELF, using the official `unwrap_self.py` (the original files are backed up, with a *Restore backup* button). |
 | **Relink** | Builds the `<GAME>-<system>` package (app0 + libs + executable) for Windows, Linux or macOS. |
 | **Output folder** | Converted games go to the output folder you choose in the settings. When it is empty, the default is a `Converted games` folder next to the program, created automatically. |
-| **Conversion queue** | Opened from the **Queue** button in the top bar (side panel, available on every tab). Add several games from the Library or Convert, then convert or unwrap them one after the other with the current settings. One confirmation at the start; a failed game does not stop the queue, and *Stop* cancels it. See [Conversion queue](#conversion-queue). |
-| **Game archives** | The game can be a folder or a `.zip` / `.rar` (`.rar` needs 7-Zip installed). |
+| **Conversion queue** | Opened from the **Queue** button in the top bar (side panel, available on every tab). Add several games from the Library or Convert, then convert or unwrap them one after the other with the Convert settings or with settings set for a single game. One confirmation at the start; a failed game does not stop the queue. *Pause* holds after the current game; *Stop* cancels the rest. See [Conversion queue](#conversion-queue). |
+| **Game archives** | The game can be a folder or a `.zip` / `.rar` (`.rar` needs 7-Zip installed). Archives that sit in a **dump folder** of the Library are listed there like folder dumps; only the icon/artwork (`icon0` / `pic0`) is extracted on demand into a temporary cache cleared when the app closes. |
 | **First-run defaults** | Without a config file, the system is set to your own, `--to-intel` is on for Intel CPUs and `--to-rosetta` is on for Apple silicon. |
 | **Rosetta** | The *Apple silicon via Rosetta (--to-rosetta)* option sits under the system choice and is hidden when the Windows system is selected. |
 | **Intel Mac without AVX2** | The *Intel Mac with AVX but no AVX2 (--to-avx)* option sits right below it. It only works with the macOS system and cannot be combined with Rosetta. The CPU line of the requirements check tells you when your Mac needs it. |
@@ -257,10 +257,13 @@ The conversion queue is a **side panel** that slides in from the right, like a b
 | Feature | Description |
 |:--|:--|
 | **Add games** | From the Library (**Add to queue**, **Queue all**, or **Convert**), or from the panel's **Add games** section: **Current game** (the one selected in Convert), **Folder…** (a game folder, or a folder with several games) and **Archives…** (`.zip` / `.rar`). Adding from the Library opens the panel automatically. |
-| **Run** | **Convert queue** (or **Unwrap queue**) processes the items one after the other with the current Convert settings. One confirmation at the start (none when you start a single game with **Convert** from the Library). The panel closes by itself and the log slides into view. |
+| **Run** | **Convert queue** (or **Unwrap queue**) processes the items one after the other with the Convert settings (or the game's own settings). One confirmation at the start (none when you start a single game with **Convert** from the Library). The panel closes by itself and the log slides into view. |
 | **Live progress** | While the queue runs, the panel footer shows a progress bar with *Working on <game> · N%* that updates in real time. |
 | **Icons** | Each row shows the game icon (grayscale while pending, full colour when finished). |
-| **Stop / Remove / Clear** | **Stop** cancels the rest; **Remove** takes out a single item and **Clear** empties the list (both are blocked while the queue is running). A failed game does not stop the others. |
+| **Settings per game** | The **Conversion settings** button on each row opens a pop-up with the options of that game only: mode (Convert / Unwrap only), system, automatic unwrap, Intel, Rosetta, keep the original game and extra arguments. What you do not change follows the Convert page. A *custom* tag marks the games that differ; **Use Convert page settings** resets them. Output folder and the other options stay global. A queue can mix conversions and unwraps (the main button then reads *Run queue*). |
+| **.pkg / .fpkg** | **What about .pkg / .fpkg?** explains why these packages are not archives and cannot be queued directly, and points to the external tool pkg-to-anyps5. |
+| **Pause / Resume** | **Pause** lets the current game finish, then holds the queue before the next one. **Resume** continues with the remaining (and any newly added) games. The progress label shows *Paused · next: …* while waiting. |
+| **Stop / Remove / Clear** | **Stop** cancels the rest immediately. **Remove** and **Clear** are blocked while a game is actively converting; while the queue is **paused** you can still remove pending items, clear non-running ones, or add more games. A failed game does not stop the others. |
 
 ### Conversion patches and fixed-base options
 
@@ -309,8 +312,8 @@ The **Library** is the home screen: one place for your dumps and converted packa
 ### Converted game data and screenshots
 
 - **Converted package path.** The **By path** view has a separate path for the converted PC game package, independent from the PS5 source path used for conversion. Launch and shortcut creation use the selected converted package; when no path is selected, the app attempts the configured output folder (`Converted games` by default).
-- **Game folders (saves and trophies)** lets you open `_sd`, `_sd_mem` and `_trophy`. Save-data folders can be backed up as ZIP files; trophy data can be reset after a confirmation prompt. These actions operate on the selected/last-launched package, so check the displayed package path first.
-- **Trophies:** after a run, the app counts the unlocked trophies in `_trophy` (PS5 and PS4 formats) and warns about damaged files, because the game stops when it reads one.
+- **Game folders (saves, trophies and media)** lets you open `_sd`, `_sd_mem`, `_trophy`, the screenshots folder, the promotional artwork (`pic0`) and the menu theme audio (`snd0.at9`). **View trophies…** shows names, descriptions and icons. Save-data folders can be backed up as ZIP files; trophy data can be reset after a confirmation prompt.
+- **Trophies:** after a run, the app counts the unlocked trophies in `_trophy` (PS5 and PS4 formats) and warns about damaged files, because the game stops when it reads one. **Trophies…** opens a viewer with names, descriptions, grades and icons from `sce_sys/trophy2/trophyNN.ucp`, marked unlocked/locked from `_trophy`.
 - **Screenshots:** the runtime `ANYPS5_SCREENSHOTS` setting accepts an absolute folder. When empty, screenshots go to `anyps5-screenshots/` next to the game executable. The **Screenshot gallery** in the By path view shows the latest ones (click to open) and has a button for the folder; the folder may not exist until the first F12 screenshot.
 - **Shader cache:** Runtime settings show the effective AnyPS5 shader-cache path and current size, allow a custom absolute path through `ANYPS5_SHADER_CACHE_DIR`, and provide a clear-cache action. Clearing removes the AnyPS5 cache at that configured path, not the graphics driver's cache. `ANYPS5_NO_SHADER_CACHE` disables the on-disk cache; shaders may need to be rebuilt on later runs.
 

@@ -102,6 +102,24 @@ h1 .gui{font-size:.45em;font-weight:500;letter-spacing:.12em;opacity:.65;vertica
 .ltab.fx{table-layout:fixed;min-width:100%}.ltab.fx th,.ltab.fx td{overflow:hidden;text-overflow:ellipsis}.ltab.fx .lp{max-width:none}.ltab.fx .lg{min-width:0}.ltab.fx .lg span{overflow:hidden;text-overflow:ellipsis}
 .ltab td{white-space:nowrap;padding:.45em .7em;border-bottom:1px solid var(--line);vertical-align:middle}.ltab tr:hover td{background:rgba(255,255,255,.06)}
 .ltab .lg{display:flex;align-items:center;gap:.7em;min-width:12em}.ltab img,.lgc img{width:3em;height:3em;border-radius:.4em;object-fit:cover;background:var(--glass);flex:none}
+.lgc{position:relative}.ltab .lg{position:relative}
+.icon-spin-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.icon-spin-wrap>img{display:block}
+.icon-spin-wrap.loading::after{content:"";position:absolute;inset:18%;border:.18em solid rgba(255,255,255,.15);border-top-color:var(--ring);border-radius:50%;animation:iconspin .7s linear infinite}
+@keyframes iconspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.icon-spin-wrap.loading::after{animation:none;border-top-color:rgba(255,255,255,.35)}}
+.ldet-art{margin:0 0 .85em;text-align:center;min-height:7em;display:flex;align-items:center;justify-content:center}
+.ldet-art .ldet-art-ph{width:min(100%,calc(14em * 16 / 9));max-width:100%;height:10.5em;border-radius:.7em;border:1px solid var(--line);background:linear-gradient(110deg,rgba(255,255,255,.04) 25%,rgba(255,255,255,.10) 37%,rgba(255,255,255,.04) 63%);background-size:200% 100%;animation:ldetArtPulse 1.25s ease-in-out infinite}
+.ldet-art img{display:block;width:auto;max-width:100%;height:auto;max-height:14em;margin:0 auto;border-radius:.7em;border:1px solid var(--line);background:#0a0b0c;opacity:0;transform:scale(.98);transition:opacity .35s ease,transform .35s ease}
+.ldet-art img.ldet-art-on{opacity:1;transform:none}
+.ldet-art.ldet-art-ready .ldet-art-ph{display:none}
+@keyframes ldetArtPulse{0%{background-position:100% 0}100%{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){
+.ldet-art .ldet-art-ph{animation:none;background:rgba(255,255,255,.06)}
+.ldet-art img{transition:opacity .15s ease;transform:none}
+}
+
+
 .ltab .la .b,.ltab td .b{flex:none}.ltab .lp{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)}.ltab td{overflow:hidden;max-width:0}.ltab td:has(.la),.ltab td:has(img),.ltab .lg{max-width:none}.ltab input{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis}.ltab .la{display:flex;gap:.35em;align-items:center;max-width:100%}.ltab .b{padding:.3em .8em;min-width:0;font-size:.95em}.ltab .la .b{flex:none}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(11em,1fr));gap:.8em;margin-top:.6em}.lgc{border:1px solid var(--line);border-radius:.8em;padding:.8em;display:grid;gap:.4em;justify-items:stretch;text-align:center;font-size:.85em}
 .lgc img{width:100%;height:auto;aspect-ratio:1;border-radius:.6em;justify-self:center}.lgc .nm{font-weight:600}.lgc small{color:var(--dim)}.lgc .la{display:flex;gap:.35em;flex-wrap:wrap;justify-content:center}
@@ -111,7 +129,7 @@ h1 .gui{font-size:.45em;font-weight:500;letter-spacing:.12em;opacity:.65;vertica
 .lgc>.hrow .b{width:100%;min-width:0;justify-content:center;padding:.45em .7em;font-size:inherit;min-height:2.35em}
 .fld{display:grid;gap:.2em;margin:.5em 0;font-size:.88em}.fld label{color:var(--dim)}
 .ldet{display:grid;grid-template-columns:9em 1fr;gap:.2em 1em;font-size:.88em;margin:.6em 0}.ldet span:nth-child(odd){color:var(--dim)}
-.qlist{display:grid;gap:.3em;margin:.5em 0}.qrow{display:flex;align-items:center;gap:.7em;padding:.35em .6em;border:1px solid var(--line);border-radius:.6em;font-size:.88em}.qrow .qn{flex:1;min-width:0}.qrow .qn small{display:block;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qrow .qi{width:1.2em;text-align:center}.qrow.run{background:var(--glass)}
+.qtag{font:600 .72em system-ui,sans-serif;margin-left:.5em;padding:.1em .5em;border:1px solid var(--line);border-radius:1em;color:var(--dim);vertical-align:middle}.qpkg{margin-top:.4em}.qlist{display:grid;gap:.3em;margin:.5em 0}.qrow{display:flex;align-items:center;gap:.7em;padding:.35em .6em;border:1px solid var(--line);border-radius:.6em;font-size:.88em}.qrow .qn{flex:1;min-width:0}.qrow .qn small{display:block;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.qrow .qi{width:1.2em;text-align:center}.qrow.run{background:var(--glass)}
 /* ---- conversion queue drawer (right side) ---- */
 #qscrim{position:fixed;inset:0;background:rgba(0,0,0,.4);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:30;opacity:0;pointer-events:none;transition:opacity .3s ease}
 #qscrim.on{opacity:1;pointer-events:auto}
@@ -139,7 +157,7 @@ h1 .gui{font-size:.45em;font-weight:500;letter-spacing:.12em;opacity:.65;vertica
 #qdrawer .qadd3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em}
 #qdrawer .qadd3 .b{width:100%;min-width:0;justify-content:center;padding:.5em .4em;white-space:nowrap;font-size:.92em}
 #qdrawer .qrunsec{padding-top:.7em;margin-top:.15em;border-top:1px solid var(--line)}
-#qdrawer .qrun{display:grid;grid-template-columns:1fr auto;gap:.45em}
+#qdrawer .qrun{display:grid;grid-template-columns:1fr auto auto;gap:.45em}
 #qdrawer .qrun .b{justify-content:center}
 #qdrawer .qlh{display:flex;align-items:center;justify-content:space-between;margin:0 0 .5em}
 #qdrawer .qlh .b{font-size:.8em;padding:.2em .75em}
@@ -152,6 +170,7 @@ h1 .gui{font-size:.45em;font-weight:500;letter-spacing:.12em;opacity:.65;vertica
 #qdrawer .qrow.pending .qico{filter:grayscale(1) brightness(.72);opacity:.72}
 #qdrawer .qrow.ok .qico{filter:none;opacity:1}
 #qdrawer .qrow.err .qico{filter:grayscale(.4) brightness(.85);opacity:.9}
+#qdrawer .qrow .b.ico{flex:none;width:2.2em;min-width:2.2em;height:2.2em;padding:0;gap:0;justify-content:center}#qdrawer .qrow .b.ico .bt{display:none}#qdrawer .qrow .b.ico .bi{margin:0}
 #qdrawer .qrow .qi{flex:none;width:1.15em;text-align:center}
 #qdrawer .qrow .qn{flex:1;min-width:0;overflow:hidden}
 #qdrawer .qrow .qn>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -576,7 +595,7 @@ const clamp01=x=>Math.max(0,Math.min(1,x)),
 function applyUI(u){const c=HEX.test(u.accent)?u.accent.toLowerCase():UIDEF.accent,[r,g,b]=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255),st=document.documentElement.style;
  st.setProperty("--ring",c);st.setProperty("--blue",c);st.setProperty("--mag",c);st.setProperty("--on",(.299*r+.587*g+.114*b)>.55?"#0b0c0e":"#ffffff");
  document.body.dataset.bg=BGS.some(x=>x[0]==u.bg)?u.bg:UIDEF.bg;document.body.dataset.bubble=(u.bubble===false||u.bubble==="false")?"off":"on"}
-let queue=[],qBusy=false,qStop=false,qWait=null;
+let queue=[],qBusy=false,qStop=false,qPaused=false,qWait=null;
 let S,cfg,status=[],space=null,running=false,log=[],pct="idle",folder="",playFolder="",poller=null,view="library",vAnim="",advOpen={};
 const TI={err:'<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>',warn:'<path d="M12 3.8 21.5 20h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',ok:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>'};
 // ---------- sound effects (generated with Web Audio: no files) ----------
@@ -891,7 +910,7 @@ function applyStatus(){const rd=$("#ready");if(rd){
 status.forEach(([k,,v,lv])=>{const e=$("#st-"+k);if(e){e.textContent=v;e.className=lv=="muted"?"muted-c":lv}});
  const e=$("#st-space");if(e){e.textContent=space?space.text:"—";e.className=space?space.level:"muted-c"}}
 // Stop on every page: top bar button (visible only while something runs) and the one in the log bar.
-const stopOp=()=>{if(qBusy)qStop=true;api("cancel")};
+const stopOp=()=>{if(qBusy){qStop=true;qPaused=false}api("cancel")};
 function stopSync(){const on=!!(running||qBusy),g=document.querySelector('#topbtn [data-k="gstop"]');if(g)g.style.display=on?"":"none";
  document.querySelectorAll('[data-k="stoplog"]').forEach(t=>dis(t,!on))}
 setInterval(stopSync,300);
@@ -1233,75 +1252,157 @@ let qOpen=false,qCloseTimer=null;
 function qPending(){return queue.filter(x=>x.st!="ok"&&x.st!="skip").length}
 function qBadge(){const n=queue.length,b=$("#qbadge");if(b){b.textContent=n?String(n):"";b.dataset.n=String(n)}}
 function qRefresh(){qBadge();if(qOpen)renderQueuePanel();if(view=="library"&&lib.loaded)libDraw()}
-function qAdd(list){let n=0;for(const p of list||[])if(!queue.some(x=>x.path==p)){const it={path:p,name:"",st:"wait",msg:""};queue.push(it);n++;Promise.resolve(api("queue_name",p)).then(t=>{it.name=t;qRefresh()}).catch(()=>{})}if(n)qRefresh();return n}
+function qAdd(list){let n=0;for(const p of list||[])if(!queue.some(x=>x.path==p)){const it={path:p,name:"",st:"wait",msg:"",ov:null};queue.push(it);n++;Promise.resolve(api("queue_name",p)).then(t=>{it.name=t;qRefresh()}).catch(()=>{})}if(n)qRefresh();return n}
 function qLog(k,t){const x=[k,t];log.push(x);addLine(x)}
+// ---- per-game conversion settings (override the Convert-page defaults for one queue item) ----
+const QOV={settings:["mode","auto_unwrap","intel","keep_game"],relinker:["target","rosetta","extra_args"]},QFLAG=["auto_unwrap","intel","keep_game","rosetta"];
+function qVal(it,sec,key){const o=it&&it.ov&&it.ov[sec];return o&&key in o?o[key]:cfg[sec][key]}
+function qMode(it){return qVal(it,"settings","mode")=="relink"?"relink":"unwrap"}
+function qOvSummary(it){if(!it.ov)return"";const m=qMode(it);if(m!="relink")return"Unwrap only";
+ const t=String(S.targets[qVal(it,"relinker","target")]||qVal(it,"relinker","target")).split(" (")[0],x=[];
+ if(yes(qVal(it,"settings","intel")))x.push("Intel");if(yes(qVal(it,"relinker","rosetta")))x.push("Rosetta");
+ if(!yes(qVal(it,"settings","auto_unwrap")))x.push("no auto-unwrap");if(!yes(qVal(it,"settings","keep_game")))x.push("move game");
+ if(String(qVal(it,"relinker","extra_args")||"").trim())x.push("extra args");
+ return"Convert · "+t+(x.length?" · "+x.join(" · "):"")}
+function openQueueItemSettings(it){
+ const D={settings:{},relinker:{}};
+ for(const sec of Object.keys(QOV))for(const k of QOV[sec]){const v=qVal(it,sec,k);D[sec][k]=QFLAG.includes(k)?(yes(v)?"yes":"no"):String(v==null?"":v)}
+ const m=el("div","modal"),d=el("div","dlg"),body=el("div","dbody");d.setAttribute("role","dialog");m.done=()=>closeM(m);
+ const draw=()=>{body.textContent="";const rel=D.settings.mode=="relink",tg=(k,sec,key,l,h)=>check(l,h,()=>yes(D[sec][key]),v=>{D[sec][key]=v?"yes":"no";draw()},k);
+  body.append(note("These settings apply only to this game. Anything you do not change follows the Convert page, so later changes there still reach this game."));
+  body.append(hrow(el("span","lbl","Mode:"),radio("Convert to PC",rel,()=>{D.settings.mode="relink";draw()},"qo-m2"),radio("Unwrap only",!rel,()=>{D.settings.mode="unwrap";draw()},"qo-m1")));
+  if(rel){
+   body.append(hrow(el("span","lbl","System:"),...Object.entries(S.targets).map(([k,v])=>radio(v.split(" (")[0],D.relinker.target==k,()=>{D.relinker.target=k;draw()},"qo-t"+k))));
+   body.append(tg("qo-auto","settings","auto_unwrap","Automatic unwrap before the conversion","Works on the copy: the original is not touched."),
+    tg("qo-intel","settings","intel","Intel processor (--to-intel) · all targets"));
+   if(D.relinker.target!="windows")body.append(tg("qo-ros","relinker","rosetta","Apple silicon via Rosetta (--to-rosetta) · Linux / macOS","Implies --to-intel."));
+   body.append(tg("qo-keep","settings","keep_game","Keep the original PS5 game (copy instead of move)","ON = copy · OFF = safe move: each file is deleted from the source once copied."));
+   const w=el("div","si");w.append(el("span","sl","Extra arguments (passed as they are)"),field("qo-extra",()=>D.relinker.extra_args,v=>{D.relinker.extra_args=v},"e.g. --new-option 1",{label:"Extra arguments"}),note("Same rules as in Settings → Conversion. Output folder and the other options stay global."));body.append(w)}
+  else body.append(note("Unwrap only: eboot.bin and modules are unwrapped in place in the game folder (backup kept, restorable)."))};
+ const save=()=>{const ov={};
+  for(const sec of Object.keys(QOV))for(const k of QOV[sec]){if(D.settings.mode=="unwrap"&&k!="mode")continue;
+   const a=D[sec][k],b=cfg[sec][k],diff=QFLAG.includes(k)?yes(a)!=yes(b):String(a).trim()!=String(b==null?"":b).trim();
+   if(diff)(ov[sec]=ov[sec]||{})[k]=QFLAG.includes(k)?a:String(a).trim()}
+  it.ov=Object.keys(ov).length?ov:null;m.done();qRefresh();toast(it.ov?"Custom settings saved for "+(it.name||"this game")+".":"This game uses the Convert page settings.","ok")};
+ d.append(el("h2","","Conversion settings"),note(it.name||it.path),body,hrow(btn("Use Convert page settings",()=>{it.ov=null;m.done();qRefresh();toast("This game uses the Convert page settings.","ok")},{k:"qo-reset",off:!it.ov,tip:"Remove the custom settings of this game"}),btn("Cancel",()=>m.done(),{k:"qo-cancel"}),btn("Save",save,{pri:1,k:"qo-save"})));
+ m.append(d);document.body.append(m);m.addEventListener("click",e=>{if(e.target===m)m.done()});draw()}
+function openPkgInfo(){const b=el("div","");
+ b.append(el("p","","AnyPS5 needs a game dump folder (eboot.bin, sce_sys, modules…). A .pkg is not an archive like .zip / .rar but a proprietary Sony container, so it cannot be added to the queue directly."),
+  el("p","","• .pkg: the official Sony package (retail, encrypted).\n• .fpkg: a \"fake\" pkg for jailbroken consoles, same container signed with debug keys. Most .pkg files shared by the scene are really fpkg.\n• .ffpkg is something else: a disk image to mount, not an installable package."),
+  el("p","","Only unencrypted debug packages can be extracted; retail packages stay unreadable without keys."),
+  el("p","","This app does not include an extractor. An external tool such as pkg-to-anyps5 (a separate project) can unpack a debug .pkg into the layout the AnyPS5 relinker reads. Check its wiki for the exact steps and use it only with packages you are entitled to use."));
+  b.querySelectorAll("p").forEach(p=>p.style.whiteSpace="pre-line");let M;M=libModal("What about .pkg / .fpkg files?",b,hrow(btn("Open pkg-to-anyps5 on GitHub",()=>api("open_link","https://github.com/awake-devel/pkg-to-anyps5"),{k:"pkgg",icon:"ext",tip:"Opens github.com/awake-devel/pkg-to-anyps5 in your browser"}),btn("Close",()=>M[0].done(),{pri:1,k:"pkgc"})))}
 function openQueue(){if(qOpen)return;clearTimeout(qCloseTimer);qOpen=true;const d=$("#qdrawer");d.classList.remove("closing");renderQueuePanel();$("#qscrim").classList.add("on");d.classList.add("on");SND.play("open");const c=$("#qclosebtn");c&&c.focus()}
 function closeQueue(){if(!qOpen)return;qOpen=false;const d=$("#qdrawer");d.classList.add("closing");d.classList.remove("on");$("#qscrim").classList.remove("on");SND.play("close");clearTimeout(qCloseTimer);qCloseTimer=setTimeout(()=>d.classList.remove("closing"),300)}
 function toggleQueue(){qOpen?closeQueue():openQueue()}
 async function runQueue(direct){
  if(running||qBusy)return toast("An operation is already running.","warn");
  const todo=queue.filter(x=>x.st!="ok");if(!todo.length)return toast("The queue has nothing to do.","warn");
- const keep=folder,unw=cfg.settings.mode!="relink",seen=new Set(),confirms=[];let tools=[];
+ const keep=folder,seen=new Set(),confirms=[];let tools=[];
  for(const it of todo){it.st="wait";it.msg="";if(!it.name)it.name=await api("queue_name",it.path);
-  await api("set_folder",it.path);const p=await api("prepare","start");
+  await api("set_folder",it.path);const p=await api("prepare","start",it.ov||null);
   if(p.error){it.st="skip";it.msg=p.error;continue}
-  const key=it.name.toLowerCase();if(seen.has(key)){it.st="skip";it.msg="Same game name as an earlier item: it would overwrite its package.";continue}seen.add(key);
+  const key=it.name.toLowerCase()+"|"+(qMode(it)=="relink"?qVal(it,"relinker","target"):"unwrap");if(seen.has(key)){it.st="skip";it.msg="Same game name as an earlier item: it would overwrite its package.";continue}seen.add(key);
   for(const [t,x] of p.confirms){if(t=="Install missing tools"){if(!tools.length){confirms.push(x);tools=p.tools}}else confirms.push(it.name+": "+x)}}
  await api("set_folder",keep);
  const run=todo.filter(x=>x.st!="skip"),skipped=todo.filter(x=>x.st=="skip");
  if(!run.length){qRefresh();return toast(skipped.length?skipped[0].name+": "+skipped[0].msg:"Nothing to run.","err")}
- let txt=(unw?"Unwrap ":"Convert ")+run.length+" game"+(run.length>1?"s":"")+", one after the other.";
+ const nU=run.filter(x=>qMode(x)!="relink").length,nC=run.length-nU,gm=n=>n+" game"+(n>1?"s":""),cust=run.filter(x=>x.ov);
+ let txt=(nC&&nU?"Convert "+gm(nC)+" and unwrap "+gm(nU):(nU?"Unwrap ":"Convert ")+gm(run.length))+", one after the other.";
+ if(cust.length)txt+="\n\nCustom settings:\n"+cust.map(x=>"• "+x.name+": "+qOvSummary(x)).join("\n");
  if(skipped.length)txt+="\n\nSkipped:\n"+skipped.map(x=>"• "+x.name+": "+x.msg).join("\n");
  if(confirms.length)txt+="\n\nYou confirm all of this:\n"+confirms.map(x=>"• "+x).join("\n");
  if(!(direct&&!confirms.length&&!skipped.length)&&!await ask("Start the queue",txt,"Start","Cancel")){qRefresh();return}
- qBusy=true;qStop=false;log=[];$("#log").textContent="";
+ qBusy=true;qStop=false;qPaused=false;log=[];$("#log").textContent="";
  if(qOpen)closeQueue();showLog(view=="library");qRefresh();
- let ok=0,bad=0,first=true;
- for(const [i,it] of run.entries()){
+ let ok=0,bad=0,first=true,doneN=0;
+ // Process dynamically from the live queue so Pause can remove/add pending games.
+ while(true){
   if(qStop)break;
-  it.st="run";const qpl=$("#qplab");if(qpl){qpl.dataset.hold="1";qpl.textContent="Queue "+(i+1)+"/"+run.length+" · "+(it.name||"…")}
-  qRefresh();qLog("step","Queue "+(i+1)+"/"+run.length+": "+it.name);
-  await api("set_folder",it.path);pct=null;setRunning(true);setPct(null);
-  const started=await api("run","start",first?tools:[]);first=false;
+  // Between games: hold here while the queue is paused (current job is never interrupted by Pause).
+  if(qPaused){
+   qLog("info","Queue paused — resume to continue with the remaining games.");
+   const qpl0=$("#qplab");if(qpl0){qpl0.dataset.hold="1";qpl0.textContent=qWorkLabel(pct)}
+   qRefresh();
+   await new Promise(res=>{const t=setInterval(()=>{if(!qPaused||qStop){clearInterval(t);res()}},200)});
+   if(qStop)break;
+   qLog("info","Queue resumed.");
+  }
+  const remaining=queue.filter(x=>x.st=="wait");
+  if(!remaining.length)break;
+  const it=remaining[0],total=doneN+remaining.length;
+  // Late-added items (while paused) still need a quick prepare check.
+  if(!it.name)it.name=await api("queue_name",it.path);
+  await api("set_folder",it.path);
+  const prep=await api("prepare","start",it.ov||null);
+  if(prep.error){it.st="skip";it.msg=prep.error;qRefresh();continue}
+  if(prep.tools&&prep.tools.length&&!tools.length)tools=prep.tools;
+  it.st="run";doneN++;
+  const qpl=$("#qplab");if(qpl){qpl.dataset.hold="1";qpl.textContent="Queue "+doneN+"/"+total+" · "+(it.name||"…")}
+  qRefresh();qLog("step","Queue "+doneN+"/"+total+": "+it.name);if(it.ov)qLog("info","Custom settings for this game: "+qOvSummary(it));
+  pct=null;setRunning(true);setPct(null);
+  const started=await api("run","start",first?tools:[],it.ov||null);first=false;
   if(!started){it.st="err";it.msg="Could not start.";bad++;setRunning(false);continue}
   const r=await new Promise(res=>{qWait=res;poller=setInterval(tick,200)});
   if(r.cancelled||qStop){it.st="skip";it.msg="Stopped."}else if(r.ok){it.st="ok";ok++}else{it.st="err";it.msg="Finished with errors (see the log).";bad++}
   if(lib.loaded)libLoad();
   if(qStop)break}
- for(const it of run)if(it.st=="wait"||it.st=="run"){it.st="skip";it.msg="Stopped."}
- await api("set_folder",keep);qBusy=false;qWait=null;const qpl=$("#qplab");if(qpl){qpl.dataset.hold="";qpl.textContent=""};
+ for(const it of queue)if(it.st=="wait"||it.st=="run"){it.st="skip";it.msg="Stopped."}
+ await api("set_folder",keep);qBusy=false;qPaused=false;qWait=null;const qpl=$("#qplab");if(qpl){qpl.dataset.hold="";qpl.textContent=""};
  const msg="Queue finished: "+ok+" done"+(bad?", "+bad+" with errors":"")+(qStop?" (stopped)":"");qLog(bad||qStop?"warn":"ok",msg);
  toast(msg,bad||qStop?"warn":"ok",bad||qStop?"warn":"done");qRefresh()}
-function qWorkLabel(p){const cur=queue.find(x=>x.st=="run");return(cur?("Working on "+(cur.name||"…")):"Working…")+(typeof p=="number"?(" · "+Math.round(p)+"%"):"")}
+function qWorkLabel(p){if(qPaused&&!running){const nx=queue.find(x=>x.st=="wait");return"Paused"+(nx?(" · next: "+(nx.name||"…")):"")}const cur=queue.find(x=>x.st=="run");return(qPaused?"Pausing after this · ":"")+(cur?("Working on "+(cur.name||"…")):"Working…")+(typeof p=="number"?(" · "+Math.round(p)+"%"):"")}
 function renderQueuePanel(){
- const rel=cfg.settings.mode=="relink",off=running||qBusy,body=$("#qbody"),foot=$("#qfoot");
+ const rel=cfg.settings.mode=="relink",
+  // While actively converting a game, block structural edits. While paused between games, allow add/remove of pending items.
+  hardOff=running||(qBusy&&!qPaused),
+  softOff=running||qBusy,
+  body=$("#qbody"),foot=$("#qfoot");
  if(!body||!foot)return;
  body.textContent="";foot.textContent="";
- body.append(el("p","qnote",(rel?"Convert":"Unwrap")+" several games one after the other with the current settings. A game that fails does not stop the queue."));
- if(queue.length){const lh=el("div","qlh");lh.append(el("span","qsl","Queue · "+queue.length+(queue.length>1?" games":" game")),btn("Clear",()=>{queue=[];qRefresh()},{k:"qclr",off:off,tip:"Remove every game from the queue"}));body.append(lh)}
+ body.append(el("p","qnote",(rel?"Convert":"Unwrap")+" several games one after the other, with the Convert page settings or with the ones you set for a single game (Settings button on its row). A game that fails does not stop the queue. Pause waits for the current game to finish, then holds before the next."));
+ if(queue.length){const lh=el("div","qlh");lh.append(el("span","qsl","Queue · "+queue.length+(queue.length>1?" games":" game")),btn("Clear",()=>{
+  if(qBusy&&!qPaused)return;
+  if(qPaused){const keep=queue.filter(x=>x.st=="run");queue.length=0;keep.forEach(x=>queue.push(x))}else queue=[];
+  qRefresh()},{k:"qclr",off:hardOff,tip:qPaused?"Remove every game that is not currently running":"Remove every game from the queue"}));body.append(lh)}
  const l=el("div","qlist");
  if(!queue.length)l.append(el("div","qempty","The queue is empty."));
  queue.forEach((it,i)=>{const pending=it.st=="wait"||it.st=="run"||it.st=="skip",cls="qrow"+(it.st=="run"?" run":"")+(it.st=="ok"?" ok":it.st=="err"?" err":pending?" pending":"");
   const r=el("div",cls);r.style.animationDelay=(Math.min(i,8)*.04)+"s";
-  const im=el("img","qico");im.alt="";im.src=(typeof DEF_ICON!="undefined"?DEF_ICON:"");im.dataset.qp=it.path;
-  if(typeof libIcons!="undefined"&&it.path in libIcons&&libIcons[it.path])im.src=libIcons[it.path];
-  else Promise.resolve(api("library_icon",it.path)).then(u=>{if(typeof libIcons!="undefined")libIcons[it.path]=u||"";if(u)document.querySelectorAll("img[data-qp]").forEach(x=>{if(x.dataset.qp==it.path)x.src=u})}).catch(()=>{});
-  const ic=el("span","qi "+(it.st=="ok"?"ok":it.st=="err"?"err":it.st=="skip"?"warn":""),QI[it.st]),n=el("span","qn"),sm=el("small","",it.msg?it.msg:it.path);
-  n.append(el("span","",it.name||it.path),sm);r.append(im,ic,n,btn("Remove",()=>{queue.splice(i,1);qRefresh()},{k:"qrm"+i,off:off}));l.append(r)});
+  const im=el("img","qico"),iw=el("div","icon-spin-wrap");im.alt="";im.src=(typeof DEF_ICON!="undefined"?DEF_ICON:"");im.dataset.qp=it.path;iw.append(im);
+  if(typeof libIcons!="undefined"&&it.path in libIcons&&libIcons[it.path]){im.src=libIcons[it.path]}
+  else{iw.classList.add("loading");Promise.resolve(api("library_icon",it.path)).then(u=>{if(typeof libIcons!="undefined")libIcons[it.path]=u||null;iw.classList.remove("loading");if(u)document.querySelectorAll("img[data-qp]").forEach(x=>{if(x.dataset.qp==it.path){x.src=u;const w=x.parentElement;if(w&&w.classList)w.classList.remove("loading")}})}).catch(()=>{iw.classList.remove("loading")});}
+  const ic=el("span","qi "+(it.st=="ok"?"ok":it.st=="err"?"err":it.st=="skip"?"warn":""),QI[it.st]),n=el("span","qn"),sm=el("small","",it.msg?it.msg:(it.ov?"Custom: "+qOvSummary(it):it.path));
+  // Remove is blocked for the game currently running; allowed while paused for everything else.
+  const rmOff=it.st=="run"?true:hardOff;
+  const nm=el("span","",it.name||it.path);if(it.ov)nm.append(el("b","qtag","custom"));
+  const so=btn("Conversion settings",()=>openQueueItemSettings(it),{k:"qos"+i,icon:"tune",off:it.st=="run"||it.st=="ok",tip:it.ov?"Custom settings for this game: "+qOvSummary(it):"Settings for this game only (default: the Convert page settings)"});so.classList.add("ico");
+  n.append(nm,sm);r.append(iw,ic,n,so,btn("Remove",()=>{queue.splice(i,1);qRefresh()},{k:"qrm"+i,off:rmOff}));l.append(r)});
  body.append(l);
  const prog=el("div","qprog");prog.id="qprog";const qpb=el("div","qpb");qpb.id="qpb";qpb.append(el("i"));const qpl=el("div","qplab");qpl.id="qplab";
- if(qBusy||running){prog.classList.add("on");const ind=pct==null||pct=="idle";qpb.className=ind?"qpb ind":"qpb";
-  if(qpb.firstChild){if(typeof pct=="number")qpb.firstChild.style.width=pct+"%";else qpb.firstChild.style.width="";qpb.firstChild.style.marginLeft=""}
+ if(qBusy||running){prog.classList.add("on");const ind=!qPaused&&(pct==null||pct=="idle");qpb.className=ind?"qpb ind":"qpb";
+  if(qpb.firstChild){if(typeof pct=="number"&&!qPaused){qpb.firstChild.style.width=pct+"%"}else if(qPaused&&!running){qpb.firstChild.style.width="0%"}else{qpb.firstChild.style.width="";}qpb.firstChild.style.marginLeft=""}
   qpl.dataset.hold="1";qpl.textContent=qWorkLabel(pct)}
  else{qpl.dataset.hold="";qpl.textContent=""}
  prog.append(qpb,qpl);
  const addSec=el("div","qsec"),addRow=el("div","qadd3"),runSec=el("div","qsec qrunsec"),runRow=el("div","qrun");
  addSec.append(el("span","qsl","Add games"));
- addRow.append(btn("Current game",()=>{if(!folder)return toast("Select a game first.","warn");if(!qAdd([folder]))toast("Already in the queue.","warn");else openQueue()},{k:"qcur",off:off,tip:"Add the game selected in the Convert page"}),
-  btn("Folder…",async()=>{const r=await api("pick_queue_games");if(!r)return;if(!r.games.length)return toast("No PS5 game found in that folder.","warn");const n=qAdd(r.games);toast(n?"Added "+n+" game"+(n>1?"s":""):"Already in the queue.",n?"ok":"warn");if(n)openQueue()},{k:"qdir",off:off,tip:"Pick a game folder, or a folder that contains several game folders: each one that looks like a PS5 game is added."}),
-  btn("Archives…",async()=>{const l2=await api("pick_queue_archives");if(!l2||!l2.length)return;const n=qAdd(l2);toast(n?"Added "+n+" archive"+(n>1?"s":""):"Already in the queue.",n?"ok":"warn");if(n)openQueue()},{k:"qarc",off:off,tip:"Pick one or more game archives (.zip, .rar)"}));
- addSec.append(addRow);
- runRow.append(btn(rel?"▶  Convert queue":"▶  Unwrap queue",runQueue,{pri:1,k:"qgo",off:off||!queue.length}),btn("■  Stop",()=>{qStop=true;api("cancel")},{k:"qstop",off:!qBusy}));
+ // Adding is allowed while the queue is paused between games.
+ addRow.append(btn("Current game",()=>{if(!folder)return toast("Select a game first.","warn");if(!qAdd([folder]))toast("Already in the queue.","warn");else openQueue()},{k:"qcur",off:hardOff,tip:"Add the game selected in the Convert page"}),
+  btn("Folder…",async()=>{const r=await api("pick_queue_games");if(!r)return;if(!r.games.length)return toast("No PS5 game found in that folder.","warn");const n=qAdd(r.games);toast(n?"Added "+n+" game"+(n>1?"s":""):"Already in the queue.",n?"ok":"warn");if(n)openQueue()},{k:"qdir",off:hardOff,tip:"Pick a game folder, or a folder that contains several game folders: each one that looks like a PS5 game is added."}),
+  btn("Archives…",async()=>{const l2=await api("pick_queue_archives");if(!l2||!l2.length)return;const n=qAdd(l2);toast(n?"Added "+n+" archive"+(n>1?"s":""):"Already in the queue.",n?"ok":"warn");if(n)openQueue()},{k:"qarc",off:hardOff,tip:"Pick one or more game archives (.zip, .rar)"}));
+ addSec.append(addRow,btn("What about .pkg / .fpkg?",openPkgInfo,{k:"qpkg",icon:"ext",tip:"Why .pkg / .fpkg packages cannot be added directly, and what to use instead"}));
+ const pauseBtn=btn(qPaused?"▶  Resume":"❚❚  Pause",()=>{
+  if(!qBusy)return;
+  qPaused=!qPaused;
+  if(qPaused){toast(running?"Pause requested: the queue will hold after the current game.":"Queue paused.","warn");qLog("info",running?"Pause requested — will hold after the current game.":"Queue paused.")}
+  else{toast("Queue resumed.","ok");}
+  qRefresh();
+ },{k:"qpause",off:!qBusy,tip:qPaused?"Continue the queue with the remaining games":"Finish the current game, then wait before starting the next"});
+ const pend=queue.filter(x=>x.st!="ok"),pm=new Set(pend.map(qMode)),qlab=pm.size>1?"▶  Run queue":(pm.size?(pm.has("relink")?"▶  Convert queue":"▶  Unwrap queue"):(rel?"▶  Convert queue":"▶  Unwrap queue"));
+ runRow.append(btn(qlab,runQueue,{pri:1,k:"qgo",off:softOff||!queue.length}),
+  pauseBtn,
+  btn("■  Stop",()=>{qStop=true;qPaused=false;api("cancel")},{k:"qstop",off:!qBusy}));
  runSec.append(runRow);
  foot.append(prog,addSec,runSec);
  qBadge()}
@@ -1316,19 +1417,76 @@ const fmtSize=n=>n==null?"…":n>=1073741824?(n/1073741824).toFixed(2)+" GB":(n/
 async function libLoad(force){if(lib.loading)return;lib.loading=true;let r;try{r=await api("library_list",!!force)}catch(e){lib.loading=false;toast("Unable to read the Library: "+(e&&e.message||e),"err");return}
  lib={...r,loaded:true,loading:false};let uiChanged=false;if(!libUi){libUi=true;const u=r.ui||{};const gv=u.grid===undefined?true:!!u.grid;if(gv!=libGrid){libGrid=gv;uiChanged=true}libW=u.widths&&typeof u.widths=="object"?u.widths:{}}
  clearTimeout(libTimer);if(view=="library"){if(uiChanged)renderCards();else libDraw()}if(r.sizing)libTimer=setTimeout(()=>libLoad(),1500)}
-function libIcon(r,img){img.dataset.lp=r.path;img.alt="";img.src=DEF_ICON;if(!r.icon)return;
- if(r.path in libIcons){if(libIcons[r.path])img.src=libIcons[r.path];return}
- libIcons[r.path]="";Promise.resolve(api("library_icon",r.path)).then(u=>{libIcons[r.path]=u||"";if(u)document.querySelectorAll("img[data-lp]").forEach(i=>{if(i.dataset.lp==r.path)i.src=u})}).catch(()=>{})}
+function libIcon(r,img){img.dataset.lp=r.path;img.alt="";img.src=DEF_ICON;
+ const wrap=img.parentElement&&img.parentElement.classList&&img.parentElement.classList.contains("icon-spin-wrap")?img.parentElement:null;
+ const setLoad=on=>{if(wrap)wrap.classList.toggle("loading",!!on)};
+ if(!r.icon){setLoad(false);return}
+ if(r.path in libIcons){if(libIcons[r.path]){img.src=libIcons[r.path];setLoad(false)}else if(libIcons[r.path]===""){setLoad(true)}else setLoad(false);return}
+ libIcons[r.path]="";setLoad(true);
+ Promise.resolve(api("library_icon",r.path)).then(u=>{libIcons[r.path]=u||null;setLoad(false);
+  if(u)document.querySelectorAll("img[data-lp]").forEach(i=>{if(i.dataset.lp==r.path){i.src=u;const w=i.parentElement;if(w&&w.classList)w.classList.remove("loading")}})}).catch(()=>{libIcons[r.path]=null;setLoad(false)})}
 async function libLaunch(r){if(r.busy)return toast("This game is busy: "+r.status.text,"warn");libAct[r.key]="Launching…";libDraw();let x;try{x=await api("library_launch",r.path)}finally{delete libAct[r.key]}if(x&&x.ok){toast("Started "+r.name,"ok");showLog();if(!poller)await tick();libLoad();if(r.status.text!="In game")setTimeout(()=>{if(view=="library")libLoad()},2000)}else{toast(x&&x.error||"Unable to start the game","err");libDraw()}}
 async function libShortcut(r){const x=await api("library_shortcut",r.path);if(x&&x.ok)toast("Shortcut created for "+r.name,"ok");else toast(x&&x.error||"Unable to create the shortcut","err");if(!poller)await tick()}
 function libModal(title,...kids){const m=el("div","modal"),d=el("div","dlg fit");d.setAttribute("role","dialog");m.done=()=>closeM(m);d.append(el("h2","",title),...kids);m.append(d);document.body.append(m);m.addEventListener("click",e=>{if(e.target===m)m.done()});return [m,d]}
-function libFolders(r){const info=note("");const [m,d]=libModal(r.name+" · folders");d.append(info);
+function libTrophies(r){
+ const [m,d]=libModal((r.name||"Game")+" · trophies");
+ const head=note("Reading trophy pack…"),list=el("div","");
+ list.style.cssText="display:grid;gap:.45em;max-height:min(60vh,28em);overflow:auto;margin-top:.55em";
+ d.append(head,list,hrow(el("span","sp"),btn("Close",()=>m.done(),{pri:1,k:"ltc"})));
+ Promise.resolve(api("library_trophy_details",r.path)).then(data=>{
+  if(!head.isConnected)return;
+  if(!data||!data.ok){
+   const sum=data&&data.summary;
+   let msg=(data&&data.error)||"Unable to read trophies.";
+   if(sum&&sum.exists)msg+=" Unlocked files still report "+sum.unlocked+" unlock"+(sum.unlocked==1?"":"s")+".";
+   head.textContent=msg;head.classList.add("warn");return}
+  const u=data.unlocked|0,t=data.total|0;
+  head.textContent=(data.title?data.title+" · ":"")+u+" / "+t+" unlocked"+(data.language?" · "+data.language:"");
+  head.classList.remove("warn");
+  if(!data.trophies||!data.trophies.length){list.append(note("No trophies listed in the pack."));return}
+  const gradeColor={P:"#e8e8e8",G:"#f0c14b",S:"#c0c7d0",B:"#cd7f32"};
+  data.trophies.forEach(tr=>{
+   const row=el("div","qrow");
+   row.style.cssText="display:flex;align-items:flex-start;gap:.65em;padding:.55em .65em"+(tr.unlocked?"":";opacity:.72");
+   if(tr.unlocked)row.classList.add("ok");
+   const ic=el("img");ic.alt="";ic.style.cssText="width:2.8em;height:2.8em;border-radius:.4em;object-fit:cover;flex:none;background:var(--glass);border:1px solid var(--line)";
+   ic.src=tr.icon_uri||(typeof DEF_ICON!="undefined"?DEF_ICON:"");
+   const body=el("div","");body.style.cssText="flex:1;min-width:0";
+   const title=el("div","");title.style.cssText="display:flex;flex-wrap:wrap;gap:.35em .55em;align-items:center";
+   const nm=el("span","",tr.name||("Trophy "+tr.id));nm.style.fontWeight="500";
+   const gr=el("span","",tr.grade_label||tr.grade||"");gr.style.cssText="font-size:.78em;color:"+(gradeColor[tr.grade]||"var(--dim)");
+   const st=el("span","",tr.unlocked?"Unlocked":"Locked");st.style.cssText="font-size:.78em;color:"+(tr.unlocked?"var(--ok)":"var(--dim)");
+   title.append(nm,gr,st);body.append(title);
+   if(tr.detail){const det=el("div","muted",tr.detail);det.style.cssText="font-size:.82em;margin-top:.15em;line-height:1.35;white-space:pre-wrap";body.append(det)}
+   const idl=el("div","muted","#"+tr.id+(tr.hidden?" · hidden":""));idl.style.fontSize=".72em";body.append(idl);
+   row.append(ic,body);list.append(row);
+  });
+ }).catch(e=>{head.textContent="Unable to read trophies: "+(e&&e.message||e);head.classList.add("warn")})}
+function libFolders(r){const info=note("");const mediaInfo=note("Checking artwork and menu theme…");const [m,d]=libModal(r.name+" · folders");d.append(info,mediaInfo);
  Promise.resolve(api("library_trophies",r.path)).then(t=>{info.textContent=t?"Trophies unlocked: "+t.unlocked+(t.damaged&&t.damaged.length?" · WARNING: damaged file "+t.damaged.join(", "):""):"No _trophy folder yet."}).catch(()=>{});
- const op=(l,n)=>btn(l,async()=>{const x=await api("library_open",r.path,n);if(!x||!x.ok)toast(x&&x.error||"Unable to open the folder","err")},{k:"lo"+n});
+ const op=(l,n,tip)=>btn(l,async()=>{const x=await api("library_open",r.path,n);if(!x||!x.ok)toast(x&&x.error||"Unable to open","err")},{k:"lo"+n,tip:tip||""});
  const bk=n=>btn("Backup "+n,async()=>{const x=await api("library_backup",r.path,n);if(!x||!x.ok){if(!(x&&x.cancelled))toast(x&&x.error||"Backup failed","err");return}toast("Backup saved: "+x.path,"ok")},{k:"lb"+n});
- d.append(hrow(op("Open package folder","package"),op("Open _sd","_sd"),bk("_sd"),op("Open _sd_mem","_sd_mem"),bk("_sd_mem")),
-  hrow(op("Open _trophy","_trophy"),btn("Reset _trophy",async()=>{if(!await ask("Reset trophy data","Delete all trophy data of "+r.name+"? This resets saved unlocks and statistics.","Reset trophies","Cancel"))return;const x=await api("library_reset_trophies",r.path);if(x&&x.ok){toast("Trophy data reset.","ok")}else toast(x&&x.error||"Unable to reset trophies","err")},{k:"lrt"}),op("Screenshots folder","screenshots")),
-  hrow(el("span","sp"),btn("Close",()=>m.done(),{pri:1,k:"lfc"})))}
+ const pkgRows=[];
+ if(r.pkg){
+  pkgRows.push(hrow(op("Open package folder","package"),op("Open _sd","_sd"),bk("_sd"),op("Open _sd_mem","_sd_mem"),bk("_sd_mem")));
+  pkgRows.push(hrow(op("Open _trophy","_trophy"),btn("Reset _trophy",async()=>{if(!await ask("Reset trophy data","Delete all trophy data of "+r.name+"? This resets saved unlocks and statistics.","Reset trophies","Cancel"))return;const x=await api("library_reset_trophies",r.path);if(x&&x.ok){toast("Trophy data reset.","ok")}else toast(x&&x.error||"Unable to reset trophies","err")},{k:"lrt"}),op("Screenshots folder","screenshots")));
+  pkgRows.push(hrow(btn("View trophies…",()=>{m.done();libTrophies(r)},{k:"ltv",tip:"Names, descriptions and icons from trophyNN.ucp, with unlock state from _trophy."})));
+ }else if(r.dump){
+  pkgRows.push(hrow(op("Open dump folder","package","Opens the PS5 dump folder (or the folder that contains the archive).")));
+  pkgRows.push(hrow(btn("View trophies…",()=>{m.done();libTrophies(r)},{k:"ltv",tip:"Reads sce_sys/trophy2/trophyNN.ucp from the dump when present."})));
+ }
+ const mediaRow=hrow();
+ d.append(...pkgRows,mediaRow,hrow(el("span","sp"),btn("Close",()=>m.done(),{pri:1,k:"lfc"})));
+ Promise.resolve(api("library_media",r.path)).then(med=>{
+  if(!mediaInfo.isConnected)return;
+  const bits=[];
+  if(med&&med.has_pic0)bits.push("artwork (pic0)");
+  if(med&&med.has_snd0)bits.push("menu theme (snd0.at9)");
+  mediaInfo.textContent=bits.length?"Media found: "+bits.join(" · "):"No artwork (pic0) or menu theme (snd0.at9) found in sce_sys.";
+  if(med&&med.has_pic0)mediaRow.append(op("Open artwork (pic0)","pic0","Opens the promotional artwork (pic0) with the system default image viewer."));
+  if(med&&med.has_snd0)mediaRow.append(op("Open menu theme (snd0)","snd0","Opens the PS5 menu theme audio (snd0.at9). Needs a player that supports ATRAC9 (e.g. VLC)."));
+  if(!mediaRow.childNodes.length)mediaRow.remove();
+ }).catch(()=>{mediaInfo.textContent="Unable to check media assets."})}
 async function libSettings(r){const cur=await api("library_get_rt",r.path)||{},v={...cur},[m,d]=libModal(r.name+" · runtime settings");
  d.append(note("These settings apply only to this game when you start it from the Library (and to its shortcut). Empty = the global setting."));
  const tri=[["","(global setting)"],["yes","On"],["no","Off"]];
@@ -1349,11 +1507,12 @@ function libBusy(g){
   mine=(path,name)=>paths.has(libNrm(path))||(!!name&&names.has(String(name).toLowerCase())),
   unw=!!(cfg&&cfg.settings&&cfg.settings.mode!="relink");
  if(opItem&&running&&mine(opItem.path,opItem.name))return opItem.label;
- let w=false;
- for(const it of queue){if(!mine(it.path,it.name))continue;
-  if(it.st=="run"&&qBusy)return unw?"Unwrapping…":"Converting…";
-  if(it.st=="wait")w=true}
- return w?(unw?"In unwrap queue":"In conversion queue"):null}
+ let w=false,wu=unw;
+ for(const it of queue){if(!mine(it.path,it.name))continue;const iu=qMode(it)!="relink";
+  if(it.st=="run"&&qBusy)return qPaused?(iu?"Unwrapping… (pausing)":"Converting… (pausing)"):(iu?"Unwrapping…":"Converting…");
+  if(it.st=="wait"){w=true;wu=iu}}
+ if(w&&qBusy&&qPaused)return "Paused in queue";
+ return w?(wu?"In unwrap queue":"In conversion queue"):null}
 function libView(g){const bz=libBusy(g),p=g.pkgs.find(x=>x.path==libPick[g.key])||g.pkgs[0]||null,d=g.dumps[0]||null,src=p||d;
  return {g,key:g.key,name:g.name,serial:g.serial,version:g.version,comment:g.comment,dup:g.dup,pkg:p,dump:d,path:src.path,size:src.size,icon:src.icon,
   with:p?p.with:"",custom:p?p.custom:false,busy:!!bz,status:bz?{text:bz,level:"busy"}:p?p.status:{text:"Not converted",level:"muted"},
@@ -1362,23 +1521,39 @@ async function libConvert(r){if(running||qBusy)return toast("An operation is alr
  folder=await api("set_folder",r.dump.path);const solo=queue.every(x=>x.path==r.dump.path),old=queue.find(x=>x.path==r.dump.path);if(old){old.st="wait";old.msg=""}else qAdd([r.dump.path]);
  renderCards();refresh();await runQueue(solo)}
 function libUnqueue(r){const i=r.dump?queue.findIndex(x=>x.path==r.dump.path):-1;if(i<0)return;
- if(running||qBusy)return toast("The queue is running: stop it first to remove games.","warn");
+ const it=queue[i];
+ if(it.st=="run")return toast("This game is being processed: stop the queue first.","warn");
+ if(running||(qBusy&&!qPaused))return toast("The queue is running: pause or stop it first to remove games.","warn");
  queue.splice(i,1);qRefresh();toast("Removed from the queue.","ok")}
 function libQBtn(r,k,o={}){const it=r.dump&&queue.find(x=>x.path==r.dump.path);
- if(it)return btn("Remove from queue",()=>{if(o.after)o.after();libUnqueue(r)},{k,off:running||qBusy,tip:"Take this game out of the conversion queue"});
- return btn("Add to queue",()=>{if(o.after)o.after();libQueue(r)},{k,pri:o.pri,off:r.busy,tip:"Add this dump to the conversion queue"})}
+ if(it){const rmOff=it.st=="run"||running||(qBusy&&!qPaused);
+  return btn("Remove from queue",()=>{if(o.after)o.after();libUnqueue(r)},{k,off:rmOff,tip:"Take this game out of the conversion queue"});}
+ return btn("Add to queue",()=>{if(o.after)o.after();libQueue(r)},{k,pri:o.pri,off:r.busy&&!(qBusy&&qPaused),tip:"Add this dump to the conversion queue"})}
 function libQueue(r){const n=qAdd([r.dump.path]);toast(n?"Added to the queue.":"Already in the queue.",n?"ok":"warn");if(n)openQueue();libDraw()}
 function libConvertAll(){const l=lib.games.filter(g=>!g.pkgs.length&&g.dumps.length).map(g=>g.dumps[0].path);
  if(!l.length)return toast("Every dump already has a converted package.","ok");const n=qAdd(l);toast(n+" game"+(n==1?"":"s")+" added to the queue.","ok");if(n)openQueue()}
 const libCm=(r,i)=>field("lc"+i,()=>r.comment,async x=>{r.comment=x;r.g.comment=x;await api("library_set_comment",r.key,x)},"Add a comment",{label:"Comment for "+r.name});
-function libDetails(r){const [m,d]=libModal(r.name),g=el("div","ldet");
+function libDetails(r){const [m,d]=libModal(r.name),g=el("div","ldet"),art=el("div","ldet-art");
+ const artPh=el("div","ldet-art-ph");artPh.setAttribute("aria-hidden","true");
+ const artImg=el("img");artImg.alt="Artwork";
+ const showArt=()=>{artPh.remove();art.classList.add("ldet-art-ready");artImg.classList.add("ldet-art-on")};
+ const hideArt=()=>{art.remove()};
+ artImg.addEventListener("load",showArt);
+ artImg.addEventListener("error",hideArt);
+ art.append(artPh,artImg);d.append(art);
+ Promise.resolve(api("library_media",r.path)).then(med=>{
+  if(!art.isConnected)return;
+  if(med&&med.pic0_uri){artImg.src=med.pic0_uri;if(artImg.complete&&artImg.naturalWidth)showArt()}
+  else hideArt();
+ }).catch(()=>{if(art.isConnected)hideArt()});
  const rows=[["Serial",r.serial||"unknown"],["Game version",r.version||"unknown"],["Size",fmtSize(r.size)],["State",r.state]];
  r.g.dumps.forEach(x=>rows.push(["Dump",x.path+(x.eboot=="self"?" (SELF: needs unwrap)":x.eboot=="elf"?" (unwrapped)":"")]));
  r.g.pkgs.forEach(x=>rows.push(["Package ("+cap(x.target)+")",x.path]));
  if(r.pkg)rows.push(["Converted with",r.with||"unknown"],["Status",r.status.text]);
  rows.forEach(([a,b])=>g.append(el("span","",a),el("span","",b)));
  const acts=[];
- if(r.pkg)acts.push(btn("Launch",()=>{m.done();libLaunch(r)},{pri:1,k:"ldl",off:r.busy}),btn("Create shortcut",()=>libShortcut(r),{k:"lds"}),btn("Folders…",()=>libFolders(r),{k:"ldf"}),btn("Runtime settings…",()=>libSettings(r),{k:"ldr"}));
+ if(r.pkg)acts.push(btn("Launch",()=>{m.done();libLaunch(r)},{pri:1,k:"ldl",off:r.busy}),btn("Create shortcut",()=>libShortcut(r),{k:"lds"}),btn("Folders…",()=>libFolders(r),{k:"ldf"}),btn("Trophies…",()=>{m.done();libTrophies(r)},{k:"ldt"}),btn("Runtime settings…",()=>libSettings(r),{k:"ldr"}));
+ else if(r.dump)acts.push(btn("Folders…",()=>libFolders(r),{k:"ldf"}),btn("Trophies…",()=>{m.done();libTrophies(r)},{k:"ldt"}));
  if(r.dump){if(queue.length&&!r.pkg)acts.push(libQBtn(r,"ldq",{pri:1,after:()=>m.done()}));else acts.push(btn(r.pkg?"Convert again":"Convert",()=>{m.done();libConvert(r)},{pri:!r.pkg,k:"ldv",off:r.busy}),libQBtn(r,"ldq"));}
  const dels=[];r.g.dumps.forEach((x,i)=>{const b=btn(r.g.dumps.length>1?"Delete dump "+(i+1)+"…":"Delete PS5 dump…",()=>{m.done();libDelete(r,"dump",x.path)},{k:"ldd"+i,off:r.busy,tip:"Deletes the original PS5 game folder from your disk."});b.classList.add("dang");dels.push(b)});
  r.g.pkgs.forEach((x,i)=>{const b=btn(r.g.pkgs.length>1?"Delete "+cap(x.target)+" package…":"Delete converted game…",()=>{m.done();libDelete(r,"pkg",x.path)},{k:"ldp"+i,off:r.busy,tip:"Deletes the converted PC package (its saves and trophies are inside it)."});b.classList.add("dang");dels.push(b)});
@@ -1451,17 +1626,18 @@ function libDraw0(){const box=$("#libc");if(!box)return;box.textContent="";
  if(!rows.length){const em=el("div","lempty");em.append(el("h4","","Nothing in this filter"),el("p","","Try “All” or clear the search."),hrow(btn("Show all",()=>{libF="all";libQ="";libAnim=1;libDraw()},{pri:1,k:"le-all"})));box.append(em);return}
  const st=r=>{const e=el("span",r.status.level=="muted"?"muted-c":r.status.level,"● "+r.status.text);e.classList.add("lst");return e};
  const cyc=r=>r.g.pkgs.length>1?btn(cap(r.pkg.target)+" ⇄",()=>{const l=r.g.pkgs,i=l.indexOf(r.pkg);libPick[r.key]=l[(i+1)%l.length].path;libDraw()},{k:"lcy"+r.key,tip:"This game has more than one converted package: click to switch."}):null;
- if(libGrid){const g=el("div","lgrid");rows.forEach((r,i)=>{const c=el("div","lgc"),im=el("img");c.dataset.gk=r.key;libIcon(r,im);
-   c.append(im,el("div","nm",r.name),el("small","",(r.serial||"unknown")+(r.dup?" ⚠":"")+" · "+fmtSize(r.size)),el("small","",r.state),st(r),
+ if(libGrid){const g=el("div","lgrid");rows.forEach((r,i)=>{const c=el("div","lgc"),im=el("img"),iw=el("div","icon-spin-wrap");c.dataset.gk=r.key;iw.append(im);libIcon(r,im);
+   c.append(iw,el("div","nm",r.name),el("small","",(r.serial||"unknown")+(r.dup?" ⚠":"")+" · "+fmtSize(r.size)),el("small","",r.state),st(r),
     hrow(r.pkg?btn("Launch",()=>libLaunch(r),{k:"gl"+i,pri:1,off:r.busy}):(queue.length?libQBtn(r,"gq"+i,{pri:1}):(()=>{const d=el("div","lpair");d.append(btn("Convert",()=>libConvert(r),{k:"gc"+i,pri:1,off:r.busy,tip:"Convert now (starts the queue)"}),(()=>{const q=btn("Add to queue",()=>libQueue(r),{k:"gq"+i,icon:"qadd",off:r.busy,tip:"Add this dump to the conversion queue"});q.classList.add("ico");return q})());return d})()),btn("More…",()=>libDetails(r),{k:"gm"+i})));g.append(c)});box.append(g);return}
  const cols=[["name","Game"],["serial","Serial"],["version","Game Version"],["size","Size"],["state","State"],["path","Path"],["with","Converted with"],["status","Status"],["comment","Comments"]];
  const t=el("table","ltab"),h=el("tr");cols.forEach(([k,l])=>{const th=el("th","",l+(sk==k?(sd>0?" ▲":" ▼"):""));th.onclick=()=>{libSort=[k,sk==k?-sd:1];libAnim=1;libDraw()};h.append(th)});
  h.append(el("th","","Actions"));t.append(h);
- rows.forEach((r,i)=>{const tr=el("tr"),td=(...k)=>{const c=el("td");c.append(...k);tr.append(c);return c},im=el("img"),nm=el("div","lg");libIcon(r,im);nm.append(im,el("span","",r.name));
+ rows.forEach((r,i)=>{const tr=el("tr"),td=(...k)=>{const c=el("td");c.append(...k);tr.append(c);return c},im=el("img"),iw=el("div","icon-spin-wrap"),nm=el("div","lg");iw.append(im);libIcon(r,im);nm.append(iw,el("span","",r.name));
   tr.dataset.gk=r.key;td(nm);const sc=td(r.serial||"unknown");if(r.dup){sc.classList.add("warn");sc.title="Same Title ID found more than once";sc.textContent+=" ⚠"}
   td(r.version||"unknown");td(fmtSize(r.size));td(r.state,...(cyc(r)?[" ",cyc(r)]:[]));const pc=td(r.path);pc.className="lp";pc.title=[...r.g.dumps.map(x=>"Dump: "+x.path),...r.g.pkgs.map(x=>"Package: "+x.path)].join("\n");td(r.with||"—");td(st(r));td(libCm(r,i));
   const a=el("div","la");td(a);
-  if(r.pkg)a.append(btn("Launch",()=>libLaunch(r),{k:"ll"+i,pri:1,off:r.busy}),btn("Shortcut",()=>libShortcut(r),{k:"ls"+i}),btn("Folders…",()=>libFolders(r),{k:"lf"+i}),btn(r.custom?"Settings ●":"Settings…",()=>libSettings(r),{k:"lr"+i,tip:r.custom?"This game has its own runtime settings.":"Runtime settings for this game only."}));
+  if(r.pkg)a.append(btn("Launch",()=>libLaunch(r),{k:"ll"+i,pri:1,off:r.busy}),btn("Shortcut",()=>libShortcut(r),{k:"ls"+i}),btn("Folders…",()=>libFolders(r),{k:"lf"+i}),btn("Trophies…",()=>libTrophies(r),{k:"lt"+i,tip:"View trophy names, descriptions and icons."}),btn(r.custom?"Settings ●":"Settings…",()=>libSettings(r),{k:"lr"+i,tip:r.custom?"This game has its own runtime settings.":"Runtime settings for this game only."}));
+  else if(r.dump)a.append(btn("Folders…",()=>libFolders(r),{k:"lf"+i}),btn("Trophies…",()=>libTrophies(r),{k:"lt"+i,tip:"View trophy names, descriptions and icons when trophyNN.ucp is present."}));
   else if(queue.length)a.append(libQBtn(r,"lq"+i,{pri:1}));
   else a.append(btn("Convert",()=>libConvert(r),{k:"lv"+i,pri:1,off:r.busy,tip:"Convert now (starts the queue)"}),btn("Add to queue",()=>libQueue(r),{k:"lq"+i,off:r.busy}));
   a.append(btn("More…",()=>libDetails(r),{k:"lm"+i}));t.append(tr)});

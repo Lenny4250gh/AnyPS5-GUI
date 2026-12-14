@@ -16,6 +16,10 @@ from .util import _rmtree_force, file_state
 from .files import folder_game_problems
 from .runtime import title_name
 from .report import read_run_report
+from .archives import (
+  archive_ext, archive_game_name, extract_archive_media, is_archive_source, is_game_archive_dump,
+  media_cache_path,
+)
 
 LIBRARY_FILE = os.path.join(DATA_DIR, "library.json")
 # runtime settings that can be changed for a single game (the others come from the global settings)
@@ -118,8 +122,18 @@ def is_dump(p):
   return os.path.isdir(p) and not folder_game_problems(p)
 
 
+def is_dump_source(p):
+  """Folder dump or a .zip/.rar game archive that looks like a PS5 dump."""
+  try:
+    if os.path.isdir(p):
+      return is_dump(p)
+    return is_game_archive_dump(p)
+  except OSError:
+    return False
+
+
 def find_dumps(roots):
-  """PS5 game dumps: each root itself (if it is one) or its direct sub-folders."""
+  """PS5 game dumps: each root itself (if it is one) or its direct sub-folders and archive files."""
   found, seen = [], set()
 
   def add(p):
@@ -129,7 +143,13 @@ def find_dumps(roots):
       found.append(norm(p))
   for r in roots:
     try:
-      if is_fs_root(r) or not os.path.isdir(r):
+      if is_fs_root(r):
+        continue
+      # A dump_dirs entry may itself be a single archive file.
+      if os.path.isfile(r) and is_game_archive_dump(r):
+        add(r)
+        continue
+      if not os.path.isdir(r):
         continue
       if is_dump(r):
         add(r)
@@ -137,6 +157,8 @@ def find_dumps(roots):
       for n in sorted(os.listdir(r), key=str.lower):
         p = os.path.join(r, n)
         if is_dump(p):
+          add(p)
+        elif is_game_archive_dump(p):
           add(p)
     except OSError as _exc:
       hidden_error("find_dumps", _exc)
@@ -166,10 +188,20 @@ def _dump_title(pj):
 
 
 def dump_row(path):
+  archive = is_archive_source(path)
+  if archive:
+    name = archive_game_name(path) or os.path.basename(path)
+    # Media may already sit in the session cache from a previous icon request.
+    cached = media_cache_path(path)
+    has_icon = os.path.isfile(os.path.join(cached, "icon0.png"))
+    return {"path": path, "name": name, "serial": "", "version": "",
+            "eboot": {"ok": True, "text": "archive"}, "icon": True,  # try to load (extract on demand)
+            "archive": True, "icon_ready": has_icon}
   pj = read_json(os.path.join(path, "sce_sys", "param.json"))
   return {"path": path, "name": _dump_title(pj) or os.path.basename(path), "serial": str(pj.get("titleId") or ""),
           "version": str(pj.get("contentVersion") or ""), "eboot": file_state(os.path.join(path, EXECUTABLE_NAME)),
-          "icon": os.path.isfile(os.path.join(path, "sce_sys", "icon0.png"))}
+          "icon": os.path.isfile(os.path.join(path, "sce_sys", "icon0.png")),
+          "archive": False, "icon_ready": True}
 
 
 def _strip_suffix(name):
@@ -311,14 +343,112 @@ def package_row(pkg, data):
           "icon": os.path.isfile(os.path.join(pkg, "app0", "sce_sys", "icon0.png"))}
 
 
-def icon_uri(pkg, dump=False):
-  f = os.path.join(pkg, "sce_sys" if dump else os.path.join("app0", "sce_sys"), "icon0.png")
+def _file_data_uri(path, mime="image/png"):
   try:
-    if os.path.isfile(f) and os.path.getsize(f) <= 4 * 1024 * 1024:
-      with open(f, "rb") as fh:
-        return "data:image/png;base64," + base64.b64encode(fh.read()).decode("ascii")
+    if os.path.isfile(path) and os.path.getsize(path) <= 4 * 1024 * 1024:
+      with open(path, "rb") as fh:
+        return "data:%s;base64," % mime + base64.b64encode(fh.read()).decode("ascii")
   except OSError as _exc:
-    hidden_error("icon_uri", _exc)
+    hidden_error("_file_data_uri", _exc)
+  return ""
+
+
+def icon_uri(pkg, dump=False):
+  """Data URI of icon0.png for a package or a folder dump. For archive dumps, extracts only the
+  media assets into the session media cache first (small files only)."""
+  if dump and is_archive_source(pkg):
+    media = extract_archive_media(pkg)
+    if media.get("icon"):
+      return _file_data_uri(media["icon"], "image/png")
+    return ""
+  f = os.path.join(pkg, "sce_sys" if dump else os.path.join("app0", "sce_sys"), "icon0.png")
+  return _file_data_uri(f, "image/png")
+
+
+def archive_media_uri(path, kind="icon"):
+  """Extract (if needed) and return a data URI for icon / pic0 from a dump archive. Empty string if
+  missing. Used by the Library while the cover is still loading."""
+  if not is_archive_source(path):
+    return ""
+  media = extract_archive_media(path)
+  if kind == "pic0" and media.get("pic0"):
+    p = media["pic0"]
+    mime = "image/jpeg" if p.lower().endswith((".jpg", ".jpeg")) else "image/png"
+    return _file_data_uri(p, mime)
+  if media.get("icon"):
+    return _file_data_uri(media["icon"], "image/png")
+  return ""
+
+
+def _find_pic0(sce_sys):
+  """First existing pic0 image under a sce_sys folder, or ""."""
+  for n in ("pic0.png", "pic0.jpg", "pic0.jpeg"):
+    p = os.path.join(sce_sys, n)
+    if os.path.isfile(p):
+      return p
+  return ""
+
+
+def resolve_game_media(path):
+  """Locate icon0 / pic0 / snd0 for a package, folder dump or archive dump.
+
+  Returns {"icon", "pic0", "snd0" absolute paths (or ""), "kind": package|dump|archive|"",
+  "error": ""}. For archive dumps only the small media assets are extracted into the session cache.
+  """
+  out = {"icon": "", "pic0": "", "snd0": "", "kind": "", "error": ""}
+  if not path:
+    out["error"] = "no path"
+    return out
+  try:
+    if is_archive_source(path):
+      media = extract_archive_media(path)
+      out["kind"] = "archive"
+      out["icon"] = media.get("icon") or ""
+      out["pic0"] = media.get("pic0") or ""
+      out["snd0"] = media.get("snd0") or ""
+      if media.get("error") and not (out["icon"] or out["pic0"] or out["snd0"]):
+        out["error"] = media["error"]
+      return out
+    # Converted package: app0/sce_sys
+    pkg_sys = os.path.join(path, "app0", "sce_sys")
+    if os.path.isdir(pkg_sys):
+      out["kind"] = "package"
+      icon = os.path.join(pkg_sys, "icon0.png")
+      if os.path.isfile(icon):
+        out["icon"] = icon
+      out["pic0"] = _find_pic0(pkg_sys)
+      snd = os.path.join(pkg_sys, "snd0.at9")
+      if os.path.isfile(snd):
+        out["snd0"] = snd
+      return out
+    # Folder dump: sce_sys at root
+    dump_sys = os.path.join(path, "sce_sys")
+    if os.path.isdir(dump_sys):
+      out["kind"] = "dump"
+      icon = os.path.join(dump_sys, "icon0.png")
+      if os.path.isfile(icon):
+        out["icon"] = icon
+      out["pic0"] = _find_pic0(dump_sys)
+      snd = os.path.join(dump_sys, "snd0.at9")
+      if os.path.isfile(snd):
+        out["snd0"] = snd
+      return out
+    out["error"] = "no sce_sys media found"
+  except Exception as _exc:
+    hidden_error("resolve_game_media", _exc)
+    out["error"] = str(_exc)
+  return out
+
+
+def media_uri(path, kind="pic0"):
+  """Data URI for pic0 (or icon) of a package / dump / archive. Empty string if missing."""
+  media = resolve_game_media(path)
+  if kind == "pic0" and media.get("pic0"):
+    p = media["pic0"]
+    mime = "image/jpeg" if p.lower().endswith((".jpg", ".jpeg")) else "image/png"
+    return _file_data_uri(p, mime)
+  if media.get("icon"):
+    return _file_data_uri(media["icon"], "image/png")
   return ""
 
 

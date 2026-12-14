@@ -27,8 +27,8 @@ from .input_ini import INPUT_TEMPLATE, validate_input_ini
 from .process import kill_tree
 from .unwrapper import repo_unwrapper_path, unwrapper_status
 from .archives import (
-    ARCHIVE_DIALOG_FILTER, archive_game_name, cleanup_extracted, extract_game_archive, is_archive_source,
-    scan_archive
+    ARCHIVE_DIALOG_FILTER, archive_game_name, cleanup_extracted, cleanup_media_cache,
+    extract_game_archive, is_archive_source, is_game_archive_dump, scan_archive
 )
 from .files import (
     _libs_cache, archive_game_problems, folder_game_problems, get_backup_dir, libs_info, libs_label,
@@ -61,9 +61,11 @@ from .updater import (
     prepare_and_launch_update, UpdateUnavailable
 )
 from .library import (
-    build_games, dump_row, find_dumps, find_packages, GAME_RT_KEYS, icon_uri, is_fs_root, library_roots,
-    load_library, merged_runtime, move_folder, norm, package_exe, package_row, save_library, start_sizes
+    archive_media_uri, build_games, dump_row, find_dumps, find_packages, GAME_RT_KEYS, icon_uri,
+    is_fs_root, library_roots, load_library, media_uri, merged_runtime, move_folder, norm, package_exe,
+    package_row, resolve_game_media, save_library, start_sizes
 )
+from .trophies import load_trophy_set
 from .discord_rpc import DiscordRPC
 from .schema import SCHEMA
 
@@ -114,6 +116,10 @@ class Api:
     if self.quitting or not self.running:
       self.rpc.clear()
       self._stop_mapper()
+      try:
+        cleanup_media_cache()  # session-only icons/artwork extracted from dump archives
+      except Exception:
+        pass
       return True
     if not self._quit_asked:
       self._quit_asked = True
@@ -300,6 +306,30 @@ class Api:
     save_config(self.cfg)
     self._rpc_refresh()
     return True
+
+  # Options a single queue item may override (everything else always comes from the global settings).
+  ITEM_OVERRIDES = {"settings": ("mode", "auto_unwrap", "intel", "keep_game"),
+                    "relinker": ("target", "rosetta", "extra_args")}
+
+  def _cfg_for(self, overrides=None):
+    """Copy of the global config with the per-item overrides of a queue entry applied (nothing is saved)."""
+    cfg = {s: dict(v) for s, v in self.cfg.items()}
+    if not isinstance(overrides, dict):
+      return cfg
+    for sec, keys in self.ITEM_OVERRIDES.items():
+      vals = overrides.get(sec)
+      if not isinstance(vals, dict):
+        continue
+      for k in keys:
+        if k not in vals:
+          continue
+        v = str(vals[k]).strip() if k == "extra_args" else str(vals[k])
+        if k == "mode" and v not in ("unwrap", "relink"):
+          continue
+        if k == "target" and v not in TARGETS:
+          continue
+        cfg[sec][k] = v
+    return cfg
 
   def check_update(self):
     return clean(check_gui_update())
@@ -806,11 +836,21 @@ class Api:
                   "ui": data["ui"]})
 
   def library_icon(self, path):
+    """Data URI of the game icon. For dump archives, extracts only icon0/pic0 into the session
+    media cache (no full archive extract)."""
     pkg = self._lib_pkg(path)
     if pkg:
       return icon_uri(pkg)
     dmp = self._lib_dump(path)
-    return icon_uri(dmp, dump=True) if dmp else ""
+    if not dmp:
+      # Path may still be a known archive dump listed in dump_dirs
+      try:
+        if is_archive_source(path) and is_game_archive_dump(path):
+          return archive_media_uri(path, "icon")
+      except Exception as _exc:
+        hidden_error("library_icon archive", _exc)
+      return ""
+    return icon_uri(dmp, dump=True)
 
   def library_add_dir(self, kind="conv"):
     """Adds a folder of PS5 dumps (kind "dump") or of converted games (kind "conv"). Only its direct
@@ -1046,10 +1086,65 @@ class Api:
       return {"ok": False, "error": str(e)}
     return {"ok": True}
 
-  def library_open(self, path, name):
-    """Opens the package folder, _sd, _sd_mem, _trophy or the screenshots folder of a Library game."""
+  def library_media(self, path):
+    """Media assets of a Library game (package, folder dump or archive dump).
+
+    Returns {icon, pic0, snd0} absolute paths (or ""), kind, pic0_uri (data URI when present),
+    and has_* flags for the UI."""
+    media_path = path
     pkg = self._lib_pkg(path)
+    if pkg:
+      media_path = pkg
+    else:
+      dmp = self._lib_dump(path)
+      if dmp:
+        media_path = dmp
+    media = resolve_game_media(media_path)
+    pic0_uri = ""
+    if media.get("pic0"):
+      p = media["pic0"]
+      mime = "image/jpeg" if p.lower().endswith((".jpg", ".jpeg")) else "image/png"
+      try:
+        if os.path.isfile(p) and os.path.getsize(p) <= 8 * 1024 * 1024:
+          with open(p, "rb") as fh:
+            pic0_uri = "data:%s;base64," % mime + base64.b64encode(fh.read()).decode("ascii")
+      except OSError as _exc:
+        hidden_error("library_media pic0", _exc)
+    return clean({
+      "icon": media.get("icon") or "",
+      "pic0": media.get("pic0") or "",
+      "snd0": media.get("snd0") or "",
+      "kind": media.get("kind") or "",
+      "error": media.get("error") or "",
+      "has_icon": bool(media.get("icon")),
+      "has_pic0": bool(media.get("pic0")),
+      "has_snd0": bool(media.get("snd0")),
+      "pic0_uri": pic0_uri,
+    })
+
+  def library_open(self, path, name):
+    """Opens a folder or media file of a Library game.
+
+    Folders: package, _sd, _sd_mem, _trophy, screenshots.
+    Media files: pic0 (artwork), snd0 (menu theme AT9 — opens with the system default app).
+    """
+    pkg = self._lib_pkg(path)
+    # Media can also come from a dump-only entry (no package yet).
+    if name in ("pic0", "snd0"):
+      media_path = pkg or self._lib_dump(path) or path
+      media = resolve_game_media(media_path)
+      f = media.get(name) or ""
+      if not f or not os.path.isfile(f):
+        label = "artwork (pic0)" if name == "pic0" else "menu theme (snd0.at9)"
+        return {"ok": False, "error": "No %s found for this game." % label}
+      return {"ok": bool(open_path(f)), "path": f}
     if not pkg:
+      # Allow opening the dump folder itself when there is no package.
+      if name == "package":
+        dmp = self._lib_dump(path) or path
+        if dmp and (os.path.isdir(dmp) or is_archive_source(dmp)):
+          target = dmp if os.path.isdir(dmp) else os.path.dirname(dmp)
+          return {"ok": bool(open_path(target)), "path": target}
       return {"ok": False, "error": "This game is no longer in the Library."}
     if name == "screenshots":
       d = screenshots_dir(pkg, merged_runtime(self.cfg, self._lib_data(), pkg))
@@ -1099,6 +1194,25 @@ class Api:
     except Exception as _exc:
       hidden_error("library_trophies", _exc)
       return None
+
+  def library_trophy_details(self, path, language=""):
+    """Names, descriptions, grades and icons of the title's trophies, with unlock state from _trophy.
+
+    Reads app0/sce_sys/trophy2/trophyNN.ucp (JSON + PNG inside the UCP container) and merges
+    unlocked ids from <pkg>/_trophy. language is a locale tag like en-US (empty = auto).
+    """
+    pkg = self._lib_pkg(path)
+    if not pkg:
+      # folder dump may still hold sce_sys/trophy2
+      dmp = self._lib_dump(path)
+      pkg = dmp if dmp and os.path.isdir(dmp) else None
+    if not pkg:
+      return clean({"ok": False, "error": "This game is no longer in the Library.", "trophies": []})
+    try:
+      return clean(load_trophy_set(pkg, language or ""))
+    except Exception as _exc:
+      hidden_error("library_trophy_details", _exc)
+      return clean({"ok": False, "error": str(_exc), "trophies": []})
 
   def pick_patch_file(self):
     kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None) or webview.OPEN_DIALOG
@@ -1324,8 +1438,9 @@ class Api:
             "level": "ok" if avail >= r["needed"] else "err"}
 
   # ---------- actions ----------
-  def prepare(self, action):
-    """Checks + the confirmations the Tk version asked with dialogs. -> {error, confirms[], tools[]}"""
+  def prepare(self, action, overrides=None):
+    """Checks + the confirmations the Tk version asked with dialogs. -> {error, confirms[], tools[]}
+    `overrides` = per-game settings of a queue item (see ITEM_OVERRIDES); None = global settings."""
     res = {"error": None, "confirms": [], "tools": []}
     if action in ("play", "download"):
       return res
@@ -1344,7 +1459,7 @@ class Api:
         res["error"] = (("The archive" if zipsrc else "The folder") + " does not look like a PS5 game, missing: "
                         + "; ".join(problems) + ".")
         return res
-    cfg = self.cfg
+    cfg = self._cfg_for(overrides)
     rl = cfg["relinker"]
     if action == "dry_run":
       if zipsrc:
@@ -1389,11 +1504,11 @@ class Api:
                                 "if the operation fails or is stopped, the files are put back. Continue?"])
     return res
 
-  def run(self, action, tools=None):
+  def run(self, action, tools=None, overrides=None):
     if self.running:
       return False
     folder = self.folder
-    cfg = {s: dict(v) for s, v in self.cfg.items()}
+    cfg = self._cfg_for(overrides)
     rl, mode = cfg["relinker"], cfg["settings"]["mode"]
     tools = tools or []
     errs = []
