@@ -5,6 +5,9 @@ import hashlib
 import os
 import stat
 import time
+import ssl
+import certifi
+import urllib.request
 
 from .settings import (
     Cancelled, LIBS_ZIP_PREFIX, NOT_BINARY_EXT, RELEASE_DOCS, RELEASE_INFO_NAME, RELEASE_LIBS_FOR,
@@ -21,14 +24,19 @@ API_URL = "https://api.github.com/repos/%s/%s/releases/%s"
 
 
 def _http_get(url, accept=None, timeout=30):
-  import urllib.request
-  headers = {"User-Agent": "AnyPS5-GUI"}
-  if accept:
-    headers["Accept"] = accept
-  token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
-  if token and "api.github.com" in url:
-    headers["Authorization"] = "Bearer " + token
-  return urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout)
+    headers = {"User-Agent": "AnyPS5-GUI"}
+    if accept:
+        headers["Accept"] = accept
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token and "api.github.com" in url:
+        headers["Authorization"] = "Bearer " + token
+
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    return urllib.request.urlopen(
+        urllib.request.Request(url, headers=headers),
+        context=ctx,
+        timeout=timeout
+    )
 
 
 def fetch_release_info(owner, repo, tag):
