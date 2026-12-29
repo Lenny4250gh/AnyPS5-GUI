@@ -186,6 +186,9 @@ DEFAULTS = {
     "skip_syscall_check": "no", "patches_file": "", "no_patches": "no", "extra_args": "",
     "frame_red_zone": "no",
     "function_symbol_roots": "no", "omit_unavailable_dependencies": "no",
+    "linux_page_zero_alias": "no",
+    "rosetta_report_host_features": "no",
+    "executable_modules": "",
   },
   "runtime": {
     "language": "", "gpu": "", "present_mode": "", "fonts_dir": "",

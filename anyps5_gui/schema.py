@@ -26,8 +26,9 @@ SCHEMA = {'Conversion': [{'type': 'flag',
                  'section': 'relinker',
                  'key': 'trace_imports',
                  'label': '--trace-imports',
-                 'plat': 'win',
-                 'hint': 'Use APS5_TRACE_CALLS (Runtime tab) to choose the libraries. Conflicts with '
+                 'plat': 'all',
+                 'hint': 'Pass each function import through the libc.prx call tracer (Windows, Linux and '
+                         'macOS). Use APS5_TRACE_CALLS (Runtime tab) to choose the libraries. Conflicts with '
                          '--lazy-binding.'},
                 {'type': 'text',
                  'section': 'relinker',
@@ -190,6 +191,30 @@ SCHEMA = {'Conversion': [{'type': 'flag',
                          'provides, from which the module imports nothing, and that no --rpath directory '
                          'holds. Use only when every system library is already on the run path: a library '
                          'found later through LD_LIBRARY_PATH is no longer loaded.'},
+                {'type': 'flag',
+                 'section': 'relinker',
+                 'key': 'linux_page_zero_alias',
+                 'label': '--linux-page-zero-alias',
+                 'plat': 'linux',
+                 'hint': 'Linux: when a PT_LOAD has p_vaddr 0 and the image is rebased to a non-zero fixed '
+                         'base, also map one page of it at address 0. Requires vm.mmap_min_addr=0. Conflicts '
+                         'with --windows and --macos.'},
+                {'type': 'flag',
+                 'section': 'relinker',
+                 'key': 'rosetta_report_host_features',
+                 'label': '--rosetta-report-host-features',
+                 'plat': 'macos',
+                 'hint': 'With --to-rosetta: CPUID sites report host features that Rosetta actually executes '
+                         '(FMA, AVX, BMI1/2, …). Requires --to-rosetta; conflicts with --to-avx. Use only on '
+                         'a tested host.'},
+                {'type': 'text',
+                 'section': 'relinker',
+                 'key': 'executable_modules',
+                 'label': '--executable-module (separated by ;)',
+                 'plat': 'all',
+                 'hint': 'Module names that resolve against the converted executable instead of a host '
+                         'library (titles that list their own eboot as a dependency). Case-sensitive; no '
+                         'path separators. Conflicts with --skip-sce-module and --executable.'},
                 {'type': 'flag',
                  'section': 'relinker',
                  'key': 'skip_sce_module',

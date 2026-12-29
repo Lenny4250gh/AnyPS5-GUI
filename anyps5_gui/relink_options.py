@@ -31,10 +31,19 @@ def validate_relink_options(intel, rl):
       return "--to-avx requires the macOS target."
     if rosetta:
       return "--to-avx and --to-rosetta cannot be used together: --to-avx is for Intel Macs with AVX but without AVX2, --to-rosetta for Apple silicon."
-  for key, flag in (("gui", "--windows-gui"), ("diagnostics", "--windows-diagnostics"),
-                    ("trace_imports", "--trace-imports")):
+  for key, flag in (("gui", "--windows-gui"), ("diagnostics", "--windows-diagnostics")):
     if yes(rl[key]) and target != "windows":
       return f"{flag} requires the Windows target."
+  # --trace-imports is valid on Windows, Linux and macOS (USAGE.md); only conflicts with --lazy-binding
+  if yes(rl.get("frame_red_zone", "no")) and target != "windows":
+    return "--frame-red-zone requires the Windows target."
+  if yes(rl.get("linux_page_zero_alias", "no")) and target != "linux":
+    return "--linux-page-zero-alias requires the Linux target."
+  if yes(rl.get("rosetta_report_host_features", "no")):
+    if not rosetta:
+      return "--rosetta-report-host-features requires --to-rosetta."
+    if yes(rl.get("to_avx", "no")):
+      return "--rosetta-report-host-features conflicts with --to-avx."
   if rl["fixed_base"].strip():
     if target != "windows":
       return "--windows-fixed-base requires the Windows target."
@@ -74,6 +83,7 @@ def validate_relink_options(intel, rl):
   skip = yes(rl.get("skip_sce_module", "no"))
   smp = rl.get("sce_module_path", "").strip()
   excl = split_list(rl.get("exclude_sce_modules", ""))
+  exec_mods = split_list(rl.get("executable_modules", ""))
   if skip:
     if smp:
       return "--skip-sce-module conflicts with --sce-module-path."
@@ -81,8 +91,15 @@ def validate_relink_options(intel, rl):
       return "--skip-sce-module conflicts with --module-dir."
     if rl.get("executables", "").strip():
       return "--skip-sce-module conflicts with --executable."
+    if exec_mods:
+      return "--skip-sce-module conflicts with --executable-module."
     if excl:
       return "--skip-sce-module conflicts with --exclude-sce-module."
+  if rl.get("executables", "").strip() and exec_mods:
+    return "--executable conflicts with --executable-module."
+  for name in exec_mods:
+    if any(c in name for c in "/\\:$\n\r"):
+      return f"--executable-module name must not contain path separators or special characters: '{name}'."
   if smp and not os.path.isdir(os.path.abspath(smp)):
     return f"--sce-module-path: '{smp}' is not an existing folder."
   for name in excl:
@@ -124,8 +141,6 @@ def build_relink_command(relinker, intel, rl, input_file, out_exe):
       cmd.append("--frame-red-zone")  # Windows only: frame for leaf functions that use the red zone
     if rl["fixed_base"].strip():
       cmd += ["--windows-fixed-base", rl["fixed_base"].strip()]
-    if yes(rl["trace_imports"]):
-      cmd.append("--trace-imports")
   elif target == "macos":
     cmd.append("--macos")
     if rl.get("macos_fixed_base", "").strip():
@@ -133,8 +148,15 @@ def build_relink_command(relinker, intel, rl, input_file, out_exe):
   elif target == "linux":
     if rl.get("linux_fixed_base", "").strip():
       cmd += ["--linux-fixed-base", rl["linux_fixed_base"].strip()]
+    if yes(rl.get("linux_page_zero_alias", "no")):
+      cmd.append("--linux-page-zero-alias")
+  # --trace-imports: Windows, Linux and macOS (USAGE.md)
+  if yes(rl.get("trace_imports", "no")):
+    cmd.append("--trace-imports")
   if yes(rl["rosetta"]):
     cmd.append("--to-rosetta")  # implies --to-intel
+    if yes(rl.get("rosetta_report_host_features", "no")):
+      cmd.append("--rosetta-report-host-features")
   elif yes(rl.get("to_avx", "no")) and target == "macos":
     cmd.append("--to-avx")  # implies --to-intel, requires --macos
   elif intel:
@@ -149,6 +171,8 @@ def build_relink_command(relinker, intel, rl, input_file, out_exe):
     cmd += ["--module-dir", d]
   for e in split_list(rl["executables"]):
     cmd += ["--executable", e]
+  for name in split_list(rl.get("executable_modules", "")):
+    cmd += ["--executable-module", name]
   if rl.get("sce_module_path", "").strip():
     cmd += ["--sce-module-path", os.path.abspath(rl["sce_module_path"].strip())]
   if yes(rl.get("skip_sce_module", "no")):
