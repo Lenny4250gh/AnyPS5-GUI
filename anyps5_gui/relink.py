@@ -127,14 +127,28 @@ def do_dry_run(folder, cfg, log, cancel, holder):
   if bad:
     log("err", f"{bad[0]} (from the extra arguments) cannot be used with the preview: remove it and try again.")
     return False
-  cmd.insert(1, "--dry-run")
+  # Prefer --dry-run-json when the relinker supports it (structured plan on stdout).
+  use_json = False
+  try:
+    from .relink_options import relinker_help_flags
+    flags = relinker_help_flags(relinker) or set()
+    use_json = "--dry-run-json" in flags or "dry-run-json" in flags
+  except Exception:
+    use_json = False
+  cmd.insert(1, "--dry-run-json" if use_json else "--dry-run")
   log("step", "Running the relinker in preview mode (nothing is written)")
   log("detail", "Command: " + " ".join(f'"{c}"' if " " in c else c for c in cmd))
   planned = []
+  json_lines = []
   rlog = make_relink_log(log)
 
   def sink(kind, text):
     text = str(text)
+    if use_json:
+      # JSON plan goes to stdout; progress/warnings to stderr (USAGE.md).
+      if text.strip().startswith("{") or json_lines:
+        json_lines.append(text)
+        return
     if text.startswith("Would write: "):
       planned.append(text[len("Would write: "):].strip())
     elif not text.startswith("No output files were written"):
@@ -156,14 +170,41 @@ def do_dry_run(folder, cfg, log, cancel, holder):
     for line in holder.get("tail", [])[-25:]:
       log("err" if re.search(r"error|fail|cannot|unable|missing|unsupported|invalid", line, re.I) else "info", line)
     return False
-  log("step", f"Files that would be created ({len(planned)})")
-  root = os.path.normpath(pkg_dir)
-  for p in planned:
+  plan = None
+  if use_json and json_lines:
     try:
-      rel = os.path.relpath(os.path.normpath(p), root)
-    except ValueError:
-      rel = p
-    log("detail", p if rel.startswith("..") else rel)
+      plan = json.loads("\n".join(json_lines))
+    except Exception as e:
+      log("warn", f"Could not parse dry-run JSON: {e}")
+      plan = None
+  if isinstance(plan, dict):
+    log("step", "Conversion plan (dry-run JSON)")
+    log("detail", f"schemaVersion: {plan.get('schemaVersion', '?')} · target: {plan.get('target', target)}")
+    log("detail", f"executables: {plan.get('convertedExecutables', '?')} · modules: {plan.get('convertedModules', '?')} · "
+                f"external PRX refs: {plan.get('externalPrxReferences', '?')}")
+    outputs = plan.get("outputs") if isinstance(plan.get("outputs"), list) else []
+    log("step", f"Planned outputs ({len(outputs)})")
+    root = os.path.normpath(pkg_dir)
+    for ent in outputs:
+      if not isinstance(ent, dict):
+        continue
+      p = ent.get("path") or ""
+      kind = ent.get("kind") or "other"
+      try:
+        rel = os.path.relpath(os.path.normpath(p), root)
+      except ValueError:
+        rel = p
+      label = p if str(rel).startswith("..") else rel
+      log("detail", f"[{kind}] {label}")
+  else:
+    log("step", f"Files that would be created ({len(planned)})")
+    root = os.path.normpath(pkg_dir)
+    for p in planned:
+      try:
+        rel = os.path.relpath(os.path.normpath(p), root)
+      except ValueError:
+        rel = p
+      log("detail", p if rel.startswith("..") else rel)
   log("detail", f"Relative to: {pkg_dir}")
   log("info", "The game files, the libs folder and the other files copied by a real conversion are not in this "
               "list: only what the relinker itself creates.")
@@ -510,11 +551,27 @@ def _do_relink(folder, cfg, log, cancel, holder, created, mover=None):
     _lv, _vt = relinker_version(cfg["relinker"])
     _vt = (_vt or "").strip()
     log("info" if _lv == "ok" else "warn", "Relinker version: " + (_vt.splitlines()[0] if _vt else "unknown"))
-    with open(os.path.join(pkg_dir, "conversion_info.json"), "w", encoding="utf-8") as _f:
-      json.dump({"relinker_version": _vt, "relinker_version_ok": _lv == "ok", "target": target,
-                 **anyps5_build_info(cfg["relinker"]),
-                 "game": game_name, "converted_at": time.strftime("%Y-%m-%d %H:%M:%S")},
-                _f, indent=2, ensure_ascii=False)
+    _bi = anyps5_build_info(cfg["relinker"])
+    _receipt = {
+      "format": "anyps5-conversion",
+      "version": 1,
+      "relinker_version": _vt,
+      "relinker_version_ok": _lv == "ok",
+      "target": target,
+      "toIntel": bool(intel),
+      "tag": _bi.get("anyps5_release_tag") or None,
+      "revision": _bi.get("anyps5_commit") or None,
+      "source": _bi.get("anyps5_source") or None,
+      "repo": _bi.get("anyps5_repo") or None,
+      "ref": _bi.get("anyps5_ref") or None,
+      "game": game_name,
+      "converted_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+      # legacy keys kept for older Library readers
+      **_bi,
+    }
+    for _name in ("conversion_info.json", "anyps5-conversion.json"):
+      with open(os.path.join(pkg_dir, _name), "w", encoding="utf-8") as _f:
+        json.dump(_receipt, _f, indent=2, ensure_ascii=False)
   except Exception as _e:
     log("warn", f"Could not save the relinker version: {_e}")
 

@@ -1327,6 +1327,20 @@ class Api:
       game = os.path.basename(pkg.rstrip("/\\"))
     return build_report(cfg, target, game, pkg, log_text or "", self.game_exit)
 
+  def make_bringup_post(self, log_text):
+    """Paste-ready Game bring-up discussion post (no appendix)."""
+    cfg = {sec: dict(v) for sec, v in self.cfg.items()}
+    target = cfg["relinker"]["target"]
+    pkg = self.game_pkg
+    game = ""
+    if not pkg and self.folder:
+      game = self.game_name()
+      pkg = package_dir(cfg["settings"]["output_dir"] or DEFAULT_OUTPUT_DIR, game, target)
+    elif pkg:
+      game = os.path.basename(pkg.rstrip("/\\"))
+    return build_report(cfg, target, game, pkg, log_text or "", self.game_exit, bringup_only=True)
+
+
   def save_log(self, text, filename="anyps5-log.txt"):
     kind = getattr(getattr(webview, "FileDialog", None), "SAVE", None) or webview.SAVE_DIALOG
     res = webview.windows[0].create_file_dialog(kind, save_filename=filename)

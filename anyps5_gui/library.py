@@ -231,9 +231,22 @@ def build_games(pkg_rows, dump_rows, comments):
     g["pkgs"].sort(key=lambda r: r.get("when", 0), reverse=True)  # the most recent conversion first
     first = (g["pkgs"] or g["dumps"])[0]
     targets = [r["target"] for r in g["pkgs"]]
+    pkgs = g["pkgs"]
+    stages = [r.get("stage") for r in pkgs if r.get("stage")]
+    best_stage = ""
+    for s in ("presents", "first-draw", "starts", "loads", "unknown"):
+      if s in stages:
+        best_stage = s
+        break
     g.update({"key": key, "name": first["name"], "serial": first["serial"], "version": first["version"],
               "comment": str(comments.get(key, "") or (comments.get(first["path"], "") if g["pkgs"] else "")),
-              "dup": len(g["dumps"]) > 1 or len(set(targets)) < len(targets)})
+              "dup": len(g["dumps"]) > 1 or len(set(targets)) < len(targets),
+              "converted": bool(pkgs), "pending": bool(g["dumps"]) and not pkgs,
+              "has_report": any(r.get("has_report") for r in pkgs),
+              "has_patches": any(r.get("has_patches") for r in pkgs),
+              "stage": best_stage,
+              "relinker_tags": sorted({r.get("relinker_tag") for r in pkgs if r.get("relinker_tag")}),
+              "targets": sorted(set(targets))})
     out.append(g)
   return sorted(out, key=lambda g: g["name"].lower())
 
@@ -243,9 +256,9 @@ def converted_with(info):
   if not info:
     return ""
   parts = []
-  tag = info.get("anyps5_release_tag") or ""
-  commit = str(info.get("anyps5_commit") or "")[:7]
-  ref = info.get("anyps5_ref") or ""
+  tag = info.get("anyps5_release_tag") or info.get("tag") or ""
+  commit = str(info.get("anyps5_commit") or info.get("revision") or "")[:7]
+  ref = info.get("anyps5_ref") or info.get("ref") or ""
   if tag:
     parts.append(str(tag))
   elif commit:
@@ -293,10 +306,12 @@ def _dir_size(path):
 
 
 def _stamp(pkg):
-  try:
-    return os.path.getmtime(os.path.join(pkg, "conversion_info.json"))
-  except OSError:
-    return 0
+  for name in ("anyps5-conversion.json", "conversion_info.json"):
+    try:
+      return os.path.getmtime(os.path.join(pkg, name))
+    except OSError:
+      continue
+  return 0
 
 
 def _size_worker(todo, data):
@@ -331,16 +346,36 @@ def start_sizes(pkgs, data, force=False):
 
 def package_row(pkg, data):
   target, exe = package_exe(pkg)
-  info = read_json(os.path.join(pkg, "conversion_info.json"))
+  info = read_json(os.path.join(pkg, "anyps5-conversion.json")) or read_json(os.path.join(pkg, "conversion_info.json"))
   pj = _param(pkg)
   name = title_name(pkg) or os.path.basename(pkg)
   c = data["sizes"].get(pkg)
   size = c["size"] if c and c.get("m") == _stamp(pkg) else None
+  st = game_status(exe)
+  stage = ""
+  try:
+    from .report import read_run_report
+    rr = read_run_report(os.path.dirname(exe) if exe else pkg)
+    run = (rr.get("report") or {}).get("run") if isinstance(rr.get("report"), dict) else {}
+    if isinstance(run, dict):
+      stage = str(run.get("stage") or "")
+  except Exception:
+    stage = ""
+  has_report = st.get("text") not in ("Not tested", "Unknown", None, "")
+  has_patches = False
+  try:
+    names = os.listdir(pkg) if os.path.isdir(pkg) else []
+    has_patches = any(n == "relinker-patches.toml" or n.endswith(".patches.toml") for n in names)
+  except OSError:
+    pass
+  tag = (info or {}).get("tag") or (info or {}).get("anyps5_release_tag") or ""
   return {"path": pkg, "name": name, "serial": str(pj.get("titleId") or ""),
           "version": str(pj.get("contentVersion") or ""), "size": size,
-          "with": converted_with(info), "target": target, "status": game_status(exe),
+          "with": converted_with(info), "target": target, "status": st,
           "when": _stamp(pkg), "custom": bool(data["game_rt"].get(pkg)),
-          "icon": os.path.isfile(os.path.join(pkg, "app0", "sce_sys", "icon0.png"))}
+          "icon": os.path.isfile(os.path.join(pkg, "app0", "sce_sys", "icon0.png")),
+          "stage": stage, "has_report": has_report, "has_patches": bool(has_patches),
+          "relinker_tag": str(tag), "to_intel": bool((info or {}).get("toIntel"))}
 
 
 def _file_data_uri(path, mime="image/png"):

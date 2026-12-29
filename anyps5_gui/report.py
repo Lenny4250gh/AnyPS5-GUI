@@ -146,11 +146,14 @@ def runtime_vars_text(cfg, target, pkg_dir):
   return "\n".join(f"{k}={v}" for k, v in sorted(env.items())) or "(none)"
 
 
-def build_report(cfg, target, game, pkg_dir, log_text, exit_code=None, tail=None):
-  """Plain text with the points 1-8 of GAME_TESTING.md, filled in as far as the GUI knows them.
-  Unknown fields stay empty. Measured data and the automatic reading are kept apart."""
+def build_report(cfg, target, game, pkg_dir, log_text, exit_code=None, tail=None, bringup_only=False):
+  """Paste-ready Game bring-up post (same fields as https://github.com/boykopovar/AnyPS5/discussions
+  category Game bring-up). Fills what the GUI / anyps5-report.json know; leaves human notes as
+  (fill in). Unknown is left explicit, never invented."""
   import platform
   import datetime
+  from .relink_options import anyps5_build_info, relinker_version
+
   c = cpu_info()
   g = gpu_info()
   tid, ver = title_info(pkg_dir) if pkg_dir else ("", "")
@@ -164,43 +167,241 @@ def build_report(cfg, target, game, pkg_dir, log_text, exit_code=None, tail=None
         break
       except OSError:
         pass
-  source = guest_log or log_text
+  source = guest_log or (log_text or "")
   facts = analyze_log(source)
-  gpu_line = facts["gpu"] or "; ".join(x["name"] for x in g["gpus"] if not x["software"]) or ""
-  lines = source.splitlines()[-tail:] if tail else source.splitlines()
   mem = memory_status()
-  rt = cfg["runtime"]
-  bar = "=" * 60
-  def head(t):
-    return [bar, t.upper(), bar]
+
+  # Official structured run report (preferred source of truth for stage / FPS / stop).
+  run_rep = read_run_report(pkg_dir) if pkg_dir else {"report": None, "recipe": None}
+  ar = run_rep.get("report") if isinstance(run_rep.get("report"), dict) else None
+  ar_run = ar.get("run") if ar and isinstance(ar.get("run"), dict) else {}
+  ar_game = ar.get("game") if ar and isinstance(ar.get("game"), dict) else {}
+  ar_sys = ar.get("system") if ar and isinstance(ar.get("system"), dict) else {}
+  ar_build = ar.get("anyps5") if ar and isinstance(ar.get("anyps5"), dict) else {}
+  if not ar_build and ar and isinstance(ar.get("build"), dict):
+    ar_build = ar.get("build") or {}
+  ar_stop = ar.get("stop") if ar and isinstance(ar.get("stop"), dict) else {}
+  ar_missing = ar.get("missing") if ar and isinstance(ar.get("missing"), dict) else {}
+
+  title_id = ar_game.get("titleId") or tid or ""
+  content_ver = ar_game.get("contentVersion") or ver or ""
+  game_name = ar_game.get("name") or game or ""
+  if title_id and game_name and title_id not in game_name:
+    title_line = f"{game_name} ({title_id})"
+  elif title_id:
+    title_line = title_id
+  else:
+    title_line = game_name or "(fill in Title ID)"
+
+  # AnyPS5 commit / release from conversion receipt or run report.
+  bi = {}
+  try:
+    bi = anyps5_build_info(cfg.get("relinker") or {}) or {}
+  except Exception:
+    bi = {}
+  commit = (ar_build.get("commit") or bi.get("anyps5_commit") or bi.get("revision") or "")
+  release = (ar_build.get("release") or bi.get("anyps5_release_tag") or bi.get("tag") or "")
+  modified = ar_build.get("modified")
+  commit_bits = []
+  if release:
+    commit_bits.append(str(release))
+  if commit:
+    commit_bits.append(("main " if not release else "") + str(commit)[:12])
+  if modified is True:
+    commit_bits.append("(modified tree)")
+  elif modified is False and commit:
+    commit_bits.append("clean")
+  # relinker --version as fallback
+  if not commit_bits:
+    try:
+      _lv, _vt = relinker_version(cfg.get("relinker") or {})
+      if _vt and _lv == "ok":
+        commit_bits.append(_vt.splitlines()[0][:80])
+    except Exception:
+      pass
+  if not commit_bits:
+    commit_bits.append(f"GUI {APP_VERSION} (fill in AnyPS5 commit)")
+  anyps5_commit_line = " ".join(commit_bits)
+
+  # System tested
+  cpu_txt = ar_sys.get("cpu") or (c.get("name") or c.get("arch") or "")
+  os_txt = ar_sys.get("osVersion") or platform.platform()
+  gpu_txt = ""
+  if isinstance(ar_sys.get("gpu"), dict):
+    g0 = ar_sys["gpu"]
+    gpu_txt = " ".join(str(x) for x in (g0.get("vendor"), g0.get("name") or g0.get("device"), g0.get("driver")) if x)
+  if not gpu_txt:
+    gpu_txt = facts.get("gpu") or "; ".join(x["name"] for x in g.get("gpus", []) if not x.get("software")) or ""
+  ram_txt = ""
+  if isinstance(ar_sys.get("ramGiB"), (int, float)):
+    ram_txt = f"{int(ar_sys['ramGiB'])} GiB RAM"
+  elif mem:
+    ram_txt = mem[0] if isinstance(mem, (list, tuple)) else str(mem)
+  system_parts = [p for p in (os_txt, cpu_txt, ram_txt, gpu_txt, f"target {target}") if p]
+  system_line = ", ".join(system_parts) if system_parts else "(fill in OS, CPU, GPU, driver)"
+
+  # Furthest point from stage
+  stage = ar_run.get("stage") or ""
+  furthest_map = {
+    "presents": "In game (frames presented)",
+    "first-draw": "First draw sent to the GPU (not necessarily visible)",
+    "starts": "Starts (game code running, before first draw)",
+    "loads": "Loads (entry bridge / startup libraries)",
+    "unknown": "Stops before the first frame / nothing observed",
+  }
+  furthest = furthest_map.get(stage) or (facts.get("level") if facts.get("level") else "Stops before the first frame")
+  if not stage and not facts.get("level"):
+    furthest = "(fill in — e.g. menu, intro, in-game, stops before first frame)"
+
+  # What is shown — auto bits from report + placeholders
+  shown_bits = []
+  fps = ar_run.get("averageFps")
+  secs = ar_run.get("seconds")
+  frames = ar_run.get("framesPresented")
+  if isinstance(secs, (int, float)):
+    shown_bits.append(f"run length about {secs:.0f} s")
+  if isinstance(fps, (int, float)):
+    shown_bits.append(f"average {fps:.1f} FPS")
+  if isinstance(frames, (int, float)) and frames:
+    shown_bits.append(f"{int(frames)} frames presented")
+  exit_k = ar_run.get("exit")
+  if exit_k:
+    shown_bits.append("exit " + _EXIT_LABEL.get(exit_k, str(exit_k)))
+  code = ar_run.get("exitCode")
+  if code is None:
+    code = exit_code
+  if code is not None:
+    shown_bits.append("exit code " + explain_exit_code(code))
+  what_shown = (
+    "(fill in what appeared on screen: logos, menu, level name, black window, …). "
+    + ("Measured: " + "; ".join(shown_bits) + "." if shown_bits else "No anyps5-report.json yet (crash/kill or APS5_REPORT off).")
+  )
+
+  # Current blocker from stop / missing functions / log
+  blocker_bits = []
+  if ar_stop:
+    kind = ar_stop.get("kind") or ""
+    reason = ar_stop.get("reason") or ""
+    msg = ar_stop.get("message") or ""
+    fn = ar_stop.get("function") or ar_stop.get("name") or ""
+    if kind and kind != "none":
+      blocker_bits.append(f"stop.kind={kind}")
+    if reason and reason not in ("guest-exit",):
+      blocker_bits.append(f"stop.reason={reason}")
+    if fn:
+      blocker_bits.append(f"missing function: {fn}")
+    if msg:
+      blocker_bits.append(str(msg)[:300])
+  funcs = ar_missing.get("functions") if isinstance(ar_missing.get("functions"), list) else []
+  if funcs:
+    top = []
+    for ent in funcs[:5]:
+      if isinstance(ent, dict):
+        nm = ent.get("name") or ent.get("function") or ""
+        lib = ent.get("library") or ""
+        top.append((f"{lib}::{nm}" if lib else nm) or str(ent)[:80])
+      else:
+        top.append(str(ent)[:80])
+    if top:
+      blocker_bits.append("missing.functions (top): " + ", ".join(top))
+  for s in (facts.get("stop") or [])[:3]:
+    if s and s not in blocker_bits:
+      blocker_bits.append(str(s)[:200])
+  for n in (facts.get("notes") or [])[:3]:
+    if n and "unusual" not in str(n).lower():
+      blocker_bits.append(str(n)[:200])
+  if not blocker_bits:
+    if exit_k == "clean" or (code == 0):
+      current_blocker = "None found so far."
+    else:
+      current_blocker = "(fill in — NotImplemented line, crash text, or 'none')"
+  else:
+    current_blocker = "; ".join(blocker_bits)
+
+  # How it was run
+  how_bits = [f"GUI {APP_VERSION}", f"target {target}"]
+  try:
+    if yes((cfg.get("settings") or {}).get("intel")):
+      how_bits.append("--to-intel")
+  except Exception:
+    pass
+  rl = cfg.get("relinker") or {}
+  for key, flag in (("rosetta", "--to-rosetta"), ("to_avx", "--to-avx"), ("registry", "--registry"),
+                    ("trace_imports", "--trace-imports"), ("frame_red_zone", "--frame-red-zone")):
+    try:
+      if yes(rl.get(key)):
+        how_bits.append(flag)
+    except Exception:
+      pass
+  extra = (rl.get("extra_args") or "").strip()
+  if extra:
+    how_bits.append("extra: " + extra[:120])
+  # notable env
+  try:
+    env = runtime_env(cfg, target, pkg_dir or "") or {}
+    notable = []
+    for k in sorted(env):
+      if k.startswith(("APS5_", "ANYPS5_")) and env[k] not in ("", "0", "no", None):
+        notable.append(f"{k}={env[k]}")
+      if len(notable) >= 12:
+        break
+    if notable:
+      how_bits.append("env: " + " ".join(notable))
+  except Exception:
+    pass
+  how_run = "; ".join(how_bits)
+
   out = [
-    "AnyPS5 TEST REPORT",
+    "Existing thread",
+    "I searched this category for the title ID and no thread exists for this title on any platform.",
     "",
-    *head("Measured data"),
-    f"1. Build: GUI {APP_VERSION}; relinker commit/PR: (fill in)",
-    f"2. Title: {tid or '(fill in)'}  content version {ver or '(fill in)'}  ({game or 'unknown'})",
-    f"3. Host: CPU {c['name'] or c['arch']} ({c['vendor']}); OS {platform.platform()}; "
-    f"GPU {gpu_line or '(fill in)'}; driver (fill in); power {battery_status() or '(fill in)'}; "
-    f"display refresh rate (fill in)",
-    f"   Target: {target}" + (f"; {mem[0]}" if mem and os.name == 'nt' else ""),
-    "4. Command and variables:",
-    runtime_vars_text(cfg, target, pkg_dir or ""),
-    f"   --to-intel: {yn(yes(cfg['settings']['intel']))}; caches: (empty / warm)",
-    f"5. How far it got: {facts['level'] or '(fill in)'}",
-    f"   Exit code: {explain_exit_code(exit_code) if exit_code is not None else '(fill in)'}",
-    f"6. Presents per 10 s: {', '.join(map(str, facts['presents'][-6:])) or '(none in the log)'}",
-    "7. Runs / duration: (fill in)",
-    f"8. Date: {datetime.date.today().isoformat()}",
+    "Title",
+    title_line,
     "",
-    *head(f"Full log ({len(lines)} lines)" + ("" if guest_log else " - GUI log, the title's own output is not captured")),
-    *lines,
+    "Content version tested",
+    content_ver or "(fill in, from sce_sys/param.json)",
     "",
+    "AnyPS5 commit",
+    anyps5_commit_line,
+    "",
+    "System tested",
+    system_line,
+    "",
+    "Furthest point",
+    furthest,
+    "",
+    "What is shown",
+    what_shown,
+    "",
+    "Current blocker",
+    current_blocker,
+    "",
+    "How it was run",
+    how_run,
+    "",
+    f"Date: {datetime.date.today().isoformat()}",
   ]
-  if guest_log and log_text.strip():
-    out += [*head(f"GUI log ({len(log_text.splitlines())} lines)"), *log_text.splitlines(), ""]
-  out += head("Automatic reading (generated, not measured)")
-  out += [f"- {n}" for n in facts["notes"]] or ["- nothing unusual found in the log"]
-  out += [f"- stop line: {s}" for s in facts["stop"]]
+
+  # Short appendix for the poster only (not required by the discussion template)
+  appendix = [
+    "",
+    "---",
+    "Appendix (optional — do not paste into the discussion unless useful)",
+  ]
+  if ar:
+    appendix.append("anyps5-report.json summary:")
+    appendix.extend("  " + ln for ln in summarize_run_report(ar, run_rep.get("recipe"), max_items=5))
+  log_lines = source.splitlines()
+  if tail:
+    log_lines = log_lines[-tail:]
+  elif len(log_lines) > 40:
+    log_lines = log_lines[-40:]
+  if log_lines:
+    appendix.append("Last log lines:")
+    appendix.extend("  " + ln for ln in log_lines[-25:])
+  if bringup_only:
+    return "\n".join(out) + "\n"
+  out.extend(appendix)
   return "\n".join(out) + "\n"
 
 

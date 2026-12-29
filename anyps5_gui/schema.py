@@ -248,9 +248,9 @@ SCHEMA = {'Conversion': [{'type': 'flag',
                  'key': 'extra_args',
                  'label': 'Extra arguments (passed as they are)',
                  'plat': 'all',
-                 'hint': 'Options of newer relinker versions that this GUI does not know yet, e.g. '
-                         '--new-option 1. Split like a shell command line (quotes allowed). An option already '
-                         'set by the GUI is refused. If the relinker rejects an option, its message is shown in the log.'},
+                 'hint': 'Experimental or newer relinker flags not yet listed above (e.g. --new-option 1). '
+                         'Split like a shell command line (quotes allowed). An option already set by the GUI '
+                         'is refused. Prefer official flags when they appear in relinker --help / USAGE.md.'},
                 {'type': 'flag',
                  'section': 'relinker',
                  'key': 'no_patches',
